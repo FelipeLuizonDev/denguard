@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -109,6 +110,35 @@ public class AiAnalysis {
         analysis.requestedAt = window.end();
         analysis.status = AnalysisStatus.PENDING;
         return analysis;
+    }
+
+    /**
+     * Entrega o job a um worker (ADR 0006): {@code RUNNING}, mais uma tentativa e um lease novo.
+     *
+     * @throws IllegalStateException se o job não estiver pendente nem com o lease vencido
+     */
+    public void claim(UUID newLeaseToken, Instant now, Duration leaseDuration) {
+        boolean expired = status == AnalysisStatus.RUNNING && !now.isBefore(leaseExpiresAt);
+        if (status != AnalysisStatus.PENDING && !expired) {
+            throw new IllegalStateException("job não disponível para claim");
+        }
+        status = AnalysisStatus.RUNNING;
+        attempts++;
+        leaseToken = Objects.requireNonNull(newLeaseToken, "newLeaseToken");
+        leaseExpiresAt = now.plus(leaseDuration);
+    }
+
+    /** Grava o snapshot só no primeiro claim; os seguintes reaproveitam o mesmo. */
+    public void freezeSnapshot(String snapshotJson) {
+        if (dataSnapshot == null) {
+            dataSnapshot = Objects.requireNonNull(snapshotJson, "snapshotJson");
+        }
+    }
+
+    /** Indica se o worker que apresenta {@code token} ainda tem o job: {@code RUNNING}, mesmo token, lease em dia. */
+    public boolean holdsLease(UUID token, Instant now) {
+        return status == AnalysisStatus.RUNNING && token != null && token.equals(leaseToken)
+                && now.isBefore(leaseExpiresAt);
     }
 
     public AnalysisWindow window() {

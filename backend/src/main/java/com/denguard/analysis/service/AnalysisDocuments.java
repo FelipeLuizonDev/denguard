@@ -2,13 +2,15 @@ package com.denguard.analysis.service;
 
 import com.denguard.analysis.domain.AiAnalysis;
 import com.denguard.analysis.domain.AttentionLevel;
+import com.denguard.analysis.domain.Indicator;
+import com.denguard.analysis.domain.RegionIndicators;
 import com.denguard.analysis.dto.AnalysisFailureResponse;
 import com.denguard.analysis.dto.AnalysisRegionResponse;
 import com.denguard.analysis.dto.AnalysisResponse;
 import com.denguard.analysis.dto.AnalysisResultResponse;
+import com.denguard.analysis.dto.AnalysisWindowResponse;
 import com.denguard.analysis.dto.EvidenceResponse;
 import com.denguard.analysis.dto.IndicatorResponse;
-import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
@@ -21,11 +23,13 @@ import tools.jackson.databind.ObjectMapper;
 public class AnalysisDocuments {
 
     /** Snapshot congelado no primeiro claim: só região, janela e números agregados. */
-    public record Snapshot(AnalysisRegionResponse region, Window window, List<IndicatorResponse> indicators) {
-    }
+    public record Snapshot(AnalysisRegionResponse region, AnalysisWindowResponse window,
+            List<IndicatorResponse> indicators) {
 
-    /** Janela do snapshot. */
-    public record Window(int days, Instant start, Instant end, Instant previousStart) {
+        /** Indicadores no tipo do domínio, na ordem gravada. */
+        public List<Indicator> domainIndicators() {
+            return indicators.stream().map(item -> new Indicator(item.id(), item.value())).toList();
+        }
     }
 
     /** Resultado aceito; a procedência fica em colunas próprias. */
@@ -41,6 +45,14 @@ public class AnalysisDocuments {
 
     public String write(Object document) {
         return objectMapper.writeValueAsString(document);
+    }
+
+    /** Snapshot novo do job, a partir dos indicadores calculados; a região precisa estar carregada. */
+    public Snapshot snapshot(AiAnalysis analysis, RegionIndicators indicators) {
+        return new Snapshot(AnalysisRegionResponse.from(analysis.getRegion()),
+                AnalysisWindowResponse.from(analysis.window()),
+                indicators.indicators().stream().map(item -> new IndicatorResponse(item.id(), item.value()))
+                        .toList());
     }
 
     public Snapshot snapshot(AiAnalysis analysis) {
