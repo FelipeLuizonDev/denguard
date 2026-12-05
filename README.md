@@ -65,7 +65,7 @@ O agente pede uma análise de região em `POST /api/analyses` e recebe 202 com o
 - a chave vem de `WORKER_KEY` (mínimo 32 caracteres). Vazia, a API sobe, mas a API interna responde sempre 401;
 - token JWT de usuário, de qualquer papel, não abre a API interna;
 - `denguard.analysis.lease-duration` (padrão 5 min), `max-attempts` (3) e `min-reports` (3) ajustam o lease, as tentativas e o mínimo de denúncias para um nível diferente de `INSUFFICIENT`.
-- o worker fica em `ai-agent/`: instalação, configuração e execução em `ai-agent/README.md` (Python 3.11+ e Ollama com `qwen3:4b-instruct`).
+- o worker fica em `ai-agent/`: instalação, configuração, execução e avaliação em `ai-agent/README.md` (Python 3.11+ e Ollama com `qwen3:4b-instruct`).
 
 No perfil padrão, a área de desenvolvimento "Americana" é dividida em quatro regiões fictícias (Sudoeste, Noroeste, Nordeste e Sudeste), só para testar comparações; os limites reais continuam pendentes.
 

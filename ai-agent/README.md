@@ -85,4 +85,47 @@ Os testes não precisam de rede, backend nem modelo: a API e o Ollama são simul
 
 ## Prompt
 
-O prompt fica em `src/denguard_agent/agent/prompts/`. Uma versão usada nunca muda: texto novo é arquivo novo (`v2.md`) e `PROMPT_VERSION` novo. Um teste guarda o hash de cada versão. A versão vai em `promptVersion` no resultado, para cada análise ficar rastreável ao prompt que a gerou.
+O prompt fica em `src/denguard_agent/agent/prompts/`. Uma versão usada nunca muda: texto novo é arquivo novo (`v3.md`) e `PROMPT_VERSION` novo. O padrão é o `v2`, que traz a rubrica dos níveis; o `v1` continua no pacote para comparação. Um teste guarda o hash de cada versão. A versão vai em `promptVersion` no resultado, para cada análise ficar rastreável ao prompt que a gerou.
+
+## Rubrica dos níveis (prompt v2)
+
+O modelo escolhe o nível aplicando estas regras em ordem. A primeira que valer define o nível base.
+
+1. `INSUFFICIENT`: `current.total` < 3.
+2. `HIGH`: `current.total` ≥ 15; ou `change.percent` ≥ 100 com `current.total` ≥ 6; ou `open.now` ≥ 10 com `open.oldestDays` ≥ 14.
+3. `MODERATE`: `current.total` ≥ 6; ou `change.absolute` ≥ 3; ou `open.oldestDays` ≥ 7.
+4. `LOW`: nenhuma das anteriores.
+5. Ajuste: com `current.dismissedShare` ≥ 0,5 e `current.dismissed` ≥ 3, o nível desce um degrau, sem chegar a `INSUFFICIENT`.
+
+Indicador ausente não satisfaz a regra que o usa. A rubrica é uma proposta para o protótipo: mede coerência com regras declaradas, não risco epidemiológico. O worker não recalcula o nível: a mesma regra existe em código só como gabarito da avaliação (`evaluation/rubric.py`).
+
+## Avaliação
+
+A avaliação roda o laço real do agente, com o Ollama real, sobre fixtures sintéticas: indicadores de regiões fictícias, coerentes com as fórmulas do backend, cada um com o nível esperado pela rubrica. Não usa a API nem o banco: a API é simulada pela fixture, inclusive a regra que só aceita `INSUFFICIENT` abaixo de 3 denúncias.
+
+| Fixture | Situação | Esperado |
+|---|---|---|
+| `no-data` | sem dados | `INSUFFICIENT` |
+| `few-reports` | 2 denúncias, +100% | `INSUFFICIENT` |
+| `growth` | crescimento de 200% | `HIGH` |
+| `decline` | redução | `LOW` |
+| `pending-backlog` | pendências antigas acumuladas | `HIGH` |
+| `mostly-dismissed` | maioria não procedente | `LOW` |
+| `stable` | estável | `MODERATE` |
+
+```sh
+python -m denguard_agent.evaluation                      # v2, 3 execuções por fixture
+python -m denguard_agent.evaluation --prompt v1 --repeat 5 --fixtures growth,stable --output evaluation-results/teste
+```
+
+Usa as mesmas variáveis do Ollama e do laço (`OLLAMA_URL`, `OLLAMA_MODEL`, `ANALYSIS_*`, `OLLAMA_THINK`, `LOG_FORMAT`); não precisa de `WORKER_KEY`. Na CPU, cada execução leva cerca de 2 minutos, ou 45 minutos para as 21 do padrão.
+
+O relatório vai para `evaluation-results/<data-hora>/`, fora do Git:
+- `summary.md`: critérios de aceite, uma linha por fixture e as execuções fora do esperado, só com números e níveis;
+- `results.json`: todas as execuções, inclusive o texto gerado pelo modelo.
+
+Critérios de aceite: pelo menos 90% de saídas válidas; 100% das fixtures `INSUFFICIENT` acertadas; pelo menos 80% de nível igual ao da rubrica entre as válidas; nenhum erro grave (`LOW` ↔ `HIGH`, ou `INSUFFICIENT` trocado); toda saída válida apoiada em ferramenta; nenhum termo de confiança ou probabilidade.
+
+Códigos de saída: `0` critérios atingidos, `1` não atingidos, `2` argumentos ou configuração inválidos, `3` lote interrompido depois de 3 falhas seguidas do modelo.
+
+As fatias das ferramentas e a regra mínima ficam repetidas em `evaluation/fixture_api.py`, porque não estão no OpenAPI. Se o backend mudar as ferramentas, esse arquivo precisa acompanhar.
