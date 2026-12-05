@@ -1,5 +1,8 @@
 denguard:
   jwt:
     secret: segredo-de-teste-com-mais-de-32-caracteres-xxxxxxxx
+  analysis:
+    # Chave FICTÍCIA do worker, só para os testes (ADR 0006).
+    worker-key: chave-de-teste-do-worker-com-mais-de-32-caracteres
   storage:
     dir: ${java.io.tmpdir}/denguard-test-uploads
