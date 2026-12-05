@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Denguard API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Contrato REST único consumido por web e Android (RNF07, RNF08). Cada tarefa adiciona suas rotas aqui.
 
@@ -419,6 +419,8 @@ components:
         - INVALID_CREDENTIALS
         - TOO_MANY_ATTEMPTS
         - OUTSIDE_SERVICE_AREA
+        - INVALID_PHOTO
+        - PHOTO_TOO_LARGE
         - INTERNAL_ERROR
 
   responses:
@@ -474,6 +476,21 @@ components:
             status: 429
             code: TOO_MANY_ATTEMPTS
             message: Muitas tentativas de entrar. Tente novamente mais tarde.
+            fields: {}
+            requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+    PayloadTooLarge:
+      description: |
+        Foto acima de 5 MB (PHOTO_TOO_LARGE). Vale também para qualquer requisição multipart acima do limite.
+        A foto é validada pelo conteúdo: só JPEG ou PNG reais, com até 4096 x 4096 pixels; fora disso,
+        400 INVALID_PHOTO. A foto guardada é regravada sem metadados (EXIF, GPS).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+          example:
+            status: 413
+            code: PHOTO_TOO_LARGE
+            message: A foto deve ter no máximo 5 MB.
             fields: {}
             requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
     InternalError:
