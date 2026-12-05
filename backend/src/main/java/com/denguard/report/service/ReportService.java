@@ -1,5 +1,6 @@
 package com.denguard.report.service;
 
+import com.denguard.photo.domain.PhotoFormat;
 import com.denguard.photo.service.PhotoService;
 import com.denguard.region.domain.GeoPoint;
 import com.denguard.region.domain.Region;
@@ -7,10 +8,12 @@ import com.denguard.region.service.RegionService;
 import com.denguard.report.domain.Report;
 import com.denguard.report.domain.ReportDescription;
 import com.denguard.report.dto.CreateReportRequest;
+import com.denguard.report.dto.ReportPhotoResponse;
 import com.denguard.report.dto.ReportResponse;
 import com.denguard.report.repository.ReportRepository;
 import com.denguard.shared.error.ApiException;
 import com.denguard.shared.error.ErrorCode;
+import com.denguard.shared.security.AuthenticatedUser;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
@@ -20,10 +23,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Registro de denúncia (RF03). Confere do mais barato para o mais caro, para não gravar foto de pedido
+ * Registro (RF03) e leitura (RF08) de denúncia.
+ *
+ * <p>Registro: confere do mais barato para o mais caro, para não gravar foto de pedido
  * inválido: campos e presença da foto, região, foto, e só então a denúncia.
  *
  * <p>A foto é gravada antes da transação da denúncia. Se a gravação da denúncia falhar, inclusive no commit,
@@ -82,6 +88,40 @@ public class ReportService {
         }
         log.info("Denúncia registrada: id={}, região={}, foto={}", report.getId(), region.getName(), photoKey);
         return ReportResponse.from(report);
+    }
+
+    /**
+     * Denúncia visível ao usuário: o autor ou um agente (RNF04).
+     *
+     * @throws ApiException {@code REPORT_NOT_FOUND} ou {@code ACCESS_DENIED}
+     */
+    @Transactional(readOnly = true)
+    public ReportResponse findVisible(UUID reportId, AuthenticatedUser user) {
+        return ReportResponse.from(loadVisible(reportId, user));
+    }
+
+    /**
+     * Foto da denúncia visível ao usuário. A chave vem do banco, nunca do cliente.
+     *
+     * @throws ApiException {@code REPORT_NOT_FOUND} ou {@code ACCESS_DENIED}
+     */
+    @Transactional(readOnly = true)
+    public ReportPhotoResponse loadPhoto(UUID reportId, AuthenticatedUser user) {
+        Report report = loadVisible(reportId, user);
+        String key = report.getPhotoKey();
+        byte[] content = photoService.load(key)
+                .orElseThrow(() -> new IllegalStateException("Foto da denúncia ausente no disco"));
+        return new ReportPhotoResponse(content, PhotoFormat.ofKey(key).mediaType());
+    }
+
+    /** Ordem: existência (404) antes do dono (403). */
+    private Report loadVisible(UUID reportId, AuthenticatedUser user) {
+        Report report = reportRepository.findWithRegionById(reportId)
+                .orElseThrow(() -> new ApiException(ErrorCode.REPORT_NOT_FOUND));
+        if (!report.isVisibleTo(user.id(), user.role())) {
+            throw new ApiException(ErrorCode.ACCESS_DENIED);
+        }
+        return report;
     }
 
     private void removeOrphanPhoto(String photoKey, RuntimeException cause) {

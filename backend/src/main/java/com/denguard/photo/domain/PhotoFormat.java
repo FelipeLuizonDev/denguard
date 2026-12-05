@@ -9,17 +9,36 @@ import java.util.Optional;
  */
 public enum PhotoFormat {
 
-    JPEG("jpg", "jpeg", new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}),
-    PNG("png", "png", new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'});
+    JPEG("jpg", "jpeg", "image/jpeg", new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}),
+    PNG("png", "png", "image/png", new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'});
 
     private final String extension;
     private final String imageIoName;
+    private final String mediaType;
     private final byte[] signature;
 
-    PhotoFormat(String extension, String imageIoName, byte[] signature) {
+    PhotoFormat(String extension, String imageIoName, String mediaType, byte[] signature) {
         this.extension = extension;
         this.imageIoName = imageIoName;
+        this.mediaType = mediaType;
         this.signature = signature;
+    }
+
+    /** Tipo de mídia da resposta que devolve a foto. */
+    public String mediaType() {
+        return mediaType;
+    }
+
+    /**
+     * Formato de uma foto já guardada, pela extensão da chave (gerada pelo servidor na gravação).
+     *
+     * @throws IllegalArgumentException se a chave não terminar numa extensão conhecida
+     */
+    public static PhotoFormat ofKey(String key) {
+        return Arrays.stream(values())
+                .filter(format -> key != null && key.endsWith("." + format.extension))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Chave de foto sem formato conhecido"));
     }
 
     /** Extensão usada na chave do arquivo guardado. */
