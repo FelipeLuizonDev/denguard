@@ -4,6 +4,7 @@ import com.denguard.auth.service.TokenUserConverter;
 import com.denguard.shared.security.RestAccessDeniedHandler;
 import com.denguard.shared.security.RestAuthenticationEntryPoint;
 import com.denguard.user.domain.Role;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -14,6 +15,8 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -24,6 +27,9 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    /** Prefixo das rotas públicas, que respondem igual para qualquer pessoa. */
+    static final String PUBLIC_PREFIX = "/api/public/";
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, RestAuthenticationEntryPoint entryPoint,
@@ -36,7 +42,7 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/actuator/health", "/api/public/**", "/error").permitAll()
+                        .requestMatchers("/actuator/health", PUBLIC_PREFIX + "**", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         // Regras por prefixo (T1.03); as demais rotas declaram o papel com @PreAuthorize
                         .requestMatchers("/api/agent/**").hasRole(Role.AGENT.name())
@@ -48,11 +54,26 @@ public class SecurityConfig {
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
+                        .bearerTokenResolver(publicRoutesIgnoreToken())
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(tokenUserConverter)))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(accessDeniedHandler));
         return http.build();
+    }
+
+    /**
+     * Lê o token do cabeçalho {@code Authorization}, exceto nas rotas públicas (T1.09, P3): lá a resposta não
+     * depende de quem pede, e um token vencido ou inválido não pode impedir a leitura com 401.
+     */
+    static BearerTokenResolver publicRoutesIgnoreToken() {
+        DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
+        return request -> isPublic(request) ? null : header.resolve(request);
+    }
+
+    private static boolean isPublic(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.startsWith(PUBLIC_PREFIX);
     }
 
     /** BCrypt com custo padrão e salt aleatório (RNF02); o hash gravado começa com "$2". */
