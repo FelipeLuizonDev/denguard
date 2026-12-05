@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from datetime import UTC, datetime
 
 
@@ -18,7 +19,11 @@ class JsonFormatter(logging.Formatter):
 
 
 def setup_logging(log_format: str) -> None:
-    handler = logging.StreamHandler()
+    stream = sys.stderr
+    # No Windows o stderr redirecionado sai em cp1252 e quebra os acentos; o log é sempre UTF-8.
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8")
+    handler = logging.StreamHandler(stream)
     if log_format == "json":
         handler.setFormatter(JsonFormatter())
     else:

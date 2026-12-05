@@ -46,7 +46,7 @@ class Settings:
         if len(key) < MIN_WORKER_KEY:
             errors.append(f"WORKER_KEY: obrigatória, com no mínimo {MIN_WORKER_KEY} caracteres")
         ollama_url = reader.url("OLLAMA_URL", "http://localhost:11434")
-        model = env.get("OLLAMA_MODEL", "qwen3:4b").strip()
+        model = env.get("OLLAMA_MODEL", "qwen3:4b-instruct").strip()
         if not 1 <= len(model) <= MAX_MODEL:
             errors.append(f"OLLAMA_MODEL: deve ter entre 1 e {MAX_MODEL} caracteres")
         max_rounds = reader.integer("ANALYSIS_MAX_ROUNDS", 5, MIN_ROUNDS, MAX_ROUNDS)
