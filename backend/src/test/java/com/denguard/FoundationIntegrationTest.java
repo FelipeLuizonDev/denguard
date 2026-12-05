@@ -54,7 +54,8 @@ class FoundationIntegrationTest {
                 .extracting(row -> row.get("version"), row -> row.get("description"), row -> row.get("success"))
                 .containsExactly(
                         tuple("1", "initial schema", true),
-                        tuple("2", "dev seed region", true));
+                        tuple("2", "dev seed region", true),
+                        tuple("3", "regions bounds check", true));
         assertThat(environment.getProperty("spring.flyway.locations"))
                 .isEqualTo("classpath:db/migration,classpath:db/dev");
     }
