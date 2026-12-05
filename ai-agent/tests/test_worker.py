@@ -1,18 +1,20 @@
 """Worker: fila, prazo, falhas e logs (SCN-RNF14-3 a 7, SCN-RF09-28)."""
 
+import io
 import json
 import logging
+import sys
 from datetime import UTC, datetime
 
 import httpx
 import pytest
-from denguard_agent.__main__ import main
-from denguard_agent.logging_setup import JsonFormatter
-from denguard_agent.worker.runner import Worker
 
+from denguard_agent.__main__ import main
 from denguard_agent.agent.loop import AnalysisAgent
 from denguard_agent.clients.denguard_api import ApiUnauthorized, ApiUnavailable, DenguardApiClient, LeaseLost
 from denguard_agent.clients.ollama import ModelTimeout, ModelUnavailable, OllamaClient
+from denguard_agent.logging_setup import JsonFormatter, setup_logging
+from denguard_agent.worker.runner import Worker
 
 from .fakes import JOB_ID, JUSTIFICATION, LEASE, FakeApi, ScriptedOllama, calls, claimed_job, final, text, tool_json
 
@@ -220,6 +222,23 @@ def test_jsonLogFormatterWritesOneObjectPerLine():
     assert data["logger"] == "denguard_agent"
     assert "timestamp" in data
 
+
+def test_logsAreWrittenInUtf8EvenOnALegacyConsole(monkeypatch):
+    # No Windows o stderr redirecionado usa cp1252; o log tem de sair em UTF-8 mesmo assim.
+    raw = io.BytesIO()
+    legacy = io.TextIOWrapper(raw, encoding="cp1252")
+    monkeypatch.setattr(sys, "stderr", legacy)
+    root = logging.getLogger()
+    saved_handlers, saved_level = root.handlers[:], root.level
+    try:
+        setup_logging("text")
+        logging.getLogger("denguard_agent").info("Análise concluída")
+        sys.stderr.flush()
+    finally:
+        root.handlers[:] = saved_handlers
+        root.setLevel(saved_level)
+
+    assert "Análise concluída" in raw.getvalue().decode("utf-8")
 
 def test_mainStopsWithClearErrorOnInvalidConfig(capsys, monkeypatch):
     monkeypatch.delenv("WORKER_KEY", raising=False)

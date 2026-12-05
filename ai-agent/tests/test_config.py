@@ -19,7 +19,7 @@ def test_scn_rf09_18_defaults():
     assert settings.api_url == "http://localhost:8080"
     assert settings.worker_key.get_secret_value() == KEY
     assert settings.ollama_url == "http://localhost:11434"
-    assert settings.ollama_model == "qwen3:4b"
+    assert settings.ollama_model == "qwen3:4b-instruct"
     assert settings.max_rounds == 5
     assert settings.time_budget == 240
     assert settings.temperature == 0.2
