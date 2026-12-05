@@ -45,7 +45,7 @@ class ReportStatusTest {
     }
 
     @Test
-    void scn_rf15_2_finalStatesAcceptNoChange() {
+    void scn_rf07_3_finalStatesAcceptNoChange() {
         assertThat(EnumSet.allOf(ReportStatus.class)).filteredOn(ReportStatus::isFinal)
                 .containsExactlyInAnyOrder(RESOLVED, DISMISSED);
     }
