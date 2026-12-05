@@ -47,6 +47,17 @@ O Spring Boot não lê o `.env` sozinho: exporte as variáveis no terminal ou na
 - Erros seguem sempre o formato `{status, code, message, fields, requestId}` (ver `api/openapi.yaml`).
 - Logs em texto por padrão. Para JSON (um evento por linha, formato ECS), defina `LOG_FORMAT=ecs`; o perfil `neon` já usa JSON. Os logs não registram corpo, query string, IP nem dados do usuário.
 
+### Conta de agente inicial
+
+Contas de agente de saúde não são criadas pelo cadastro público. Até existir a administração de contas, a API cria uma conta de agente ao subir, a partir de `AGENT_EMAIL` e `AGENT_PASSWORD`:
+
+- com `AGENT_EMAIL` vazio, nada é criado;
+- a senha segue a mesma regra do cadastro (8 a 72 caracteres, diferente do e-mail); configuração inválida impede a API de subir;
+- se a conta de agente já existe, nada muda, nem a senha. Para trocar a senha, apague a conta no banco e reinicie a API;
+- se o e-mail já for de um cidadão, a API não sobe: um cidadão nunca é promovido a agente por configuração.
+
+Use credenciais fictícias e fora do Git, como as demais variáveis.
+
 ### Migrations
 
 - `backend/src/main/resources/db/migration`: schema, aplicado em todos os ambientes.
