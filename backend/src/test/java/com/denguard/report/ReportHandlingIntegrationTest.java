@@ -34,7 +34,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * Atendimento pelo agente: mudança de status, histórico e visão do agente (T1.08, RF07, RF15, RNF04).
- * As denúncias entram direto no banco, na região de desenvolvimento "Americana".
+ * As denúncias entram direto no banco, na região de desenvolvimento "Americana Sudoeste".
  */
 @SpringBootTest
 @AutoConfigureMockMvc

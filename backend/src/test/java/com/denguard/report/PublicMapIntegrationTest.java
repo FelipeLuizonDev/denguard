@@ -87,7 +87,7 @@ class PublicMapIntegrationTest {
                 .andExpect(jsonPath("$.items[0].latitude").value(-22.740))
                 .andExpect(jsonPath("$.items[0].longitude").value(-47.331))
                 .andExpect(jsonPath("$.items[0].region.id").value(REGION_ID))
-                .andExpect(jsonPath("$.items[0].region.name").value("Americana"))
+                .andExpect(jsonPath("$.items[0].region.name").value("Americana Sudoeste"))
                 .andExpect(jsonPath("$.items[1].publicId").value(fromA.publicId().toString()))
                 .andExpect(jsonPath("$.items[1].status").value("REGISTERED"))
                 .andExpect(jsonPath("$.items[1].latitude").value(-22.739))

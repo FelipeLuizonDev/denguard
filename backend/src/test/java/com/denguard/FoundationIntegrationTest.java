@@ -55,7 +55,8 @@ class FoundationIntegrationTest {
                 .containsExactly(
                         tuple("1", "initial schema", true),
                         tuple("2", "dev seed region", true),
-                        tuple("3", "regions bounds check", true));
+                        tuple("3", "regions bounds check", true),
+                        tuple("4", "dev regions split", true));
         assertThat(environment.getProperty("spring.flyway.locations"))
                 .isEqualTo("classpath:db/migration,classpath:db/dev");
     }
@@ -65,10 +66,10 @@ class FoundationIntegrationTest {
         List<String> tables = jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
         Integer americana = jdbc.queryForObject(
-                "SELECT count(*) FROM regions WHERE name = 'Americana'", Integer.class);
+                "SELECT count(*) FROM regions WHERE name LIKE 'Americana %'", Integer.class);
 
         assertThat(tables).contains("users", "regions", "reports", "status_history");
-        assertThat(americana).isEqualTo(1);
+        assertThat(americana).isEqualTo(4);
     }
 
     @Test

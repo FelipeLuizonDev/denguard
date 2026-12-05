@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 
 /**
  * Detalhe e foto da denúncia, com autorização por dono e perfil (T1.07, RF08 e RNF04).
- * Denúncias criadas pela rota da T1.06, na região de desenvolvimento "Americana".
+ * Denúncias criadas pela rota da T1.06, na região de desenvolvimento "Americana Sudoeste".
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -104,7 +104,7 @@ class ReportDetailIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.status").value("REGISTERED"))
-                .andExpect(jsonPath("$.region.name").value("Americana"))
+                .andExpect(jsonPath("$.region.name").value("Americana Sudoeste"))
                 .andExpect(jsonPath("$.description").value(DESCRIPTION))
                 .andExpect(jsonPath("$.latitude").value(LAT))
                 .andExpect(jsonPath("$.longitude").value(LON))
