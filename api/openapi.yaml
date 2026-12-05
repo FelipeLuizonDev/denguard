@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Denguard API
-  version: 0.4.1
+  version: 0.5.0
   description: |
     Contrato REST único consumido por web e Android (RNF07, RNF08). Cada tarefa adiciona suas rotas aqui.
 
@@ -72,6 +72,34 @@ paths:
               example:
                 version: 2026-12-v1
                 text: "# Termo de finalidade do Denguard\n\nO Denguard é um projeto acadêmico..."
+
+  /api/public/regions:
+    get:
+      summary: Regiões atendidas
+      description: |
+        Público. Lista as regiões da área de atendimento, em ordem de nome, para o app e o painel
+        mostrarem onde é possível registrar denúncia. A região de uma denúncia é atribuída pelo
+        servidor a partir do ponto informado; ponto fora de todas as regiões gera 400
+        `OUTSIDE_SERVICE_AREA` (usado a partir do registro de denúncia).
+      operationId: listRegions
+      tags: [regioes]
+      security: []
+      responses:
+        '200':
+          description: Regiões atendidas
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegionResponse'
+              example:
+                - id: 00000000-0000-0000-0000-000000000001
+                  name: Americana
+                  bounds: { latMin: -22.80, latMax: -22.67, lonMin: -47.40, lonMax: -47.24 }
 
   /api/auth/register:
     post:
@@ -246,6 +274,32 @@ components:
           type: string
           description: Texto do termo em Markdown.
 
+    RegionResponse:
+      type: object
+      required: [id, name, bounds]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 80
+        bounds:
+          $ref: '#/components/schemas/RegionBoundsResponse'
+
+    RegionBoundsResponse:
+      type: object
+      description: |
+        Limites em graus decimais (WGS 84). Um ponto pertence à região se
+        `latMin <= latitude < latMax` e `lonMin <= longitude < lonMax` (bordas sul e oeste incluídas,
+        norte e leste excluídas), de modo que regiões vizinhas nunca disputam o mesmo ponto.
+      required: [latMin, latMax, lonMin, lonMax]
+      properties:
+        latMin: { type: number, format: double, minimum: -90, maximum: 90 }
+        latMax: { type: number, format: double, minimum: -90, maximum: 90 }
+        lonMin: { type: number, format: double, minimum: -180, maximum: 180 }
+        lonMax: { type: number, format: double, minimum: -180, maximum: 180 }
+
     RegisterRequest:
       type: object
       required: [name, email, password, purposeTermAccepted, termVersion]
@@ -364,6 +418,7 @@ components:
         - EMAIL_ALREADY_REGISTERED
         - INVALID_CREDENTIALS
         - TOO_MANY_ATTEMPTS
+        - OUTSIDE_SERVICE_AREA
         - INTERNAL_ERROR
 
   responses:
