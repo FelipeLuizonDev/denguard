@@ -13,7 +13,7 @@ Projeto Integrador da FATEC Americana (Análise e Desenvolvimento de Sistemas, A
 | `backend/` | Spring Boot 4.2, Java 21, Flyway, PostgreSQL 16 |
 | `frontend/` | Angular (reservado) |
 | `android/` | App Android em Java (reservado) |
-| `ai-agent/` | Worker Python + Ollama (reservado) |
+| `ai-agent/` | Worker de IA em Python + Ollama (ver `ai-agent/README.md`) |
 | `api/` | Contrato OpenAPI único, consumido por web e Android |
 | `.github/` | Template de PR e workflow de CI |
 | `docker-compose.yml`, `.env.example` | PostgreSQL local e variáveis fictícias |
@@ -65,6 +65,7 @@ O agente pede uma análise de região em `POST /api/analyses` e recebe 202 com o
 - a chave vem de `WORKER_KEY` (mínimo 32 caracteres). Vazia, a API sobe, mas a API interna responde sempre 401;
 - token JWT de usuário, de qualquer papel, não abre a API interna;
 - `denguard.analysis.lease-duration` (padrão 5 min), `max-attempts` (3) e `min-reports` (3) ajustam o lease, as tentativas e o mínimo de denúncias para um nível diferente de `INSUFFICIENT`.
+- o worker fica em `ai-agent/`: instalação, configuração e execução em `ai-agent/README.md` (Python 3.11+ e Ollama com `qwen3:4b-instruct`).
 
 No perfil padrão, a área de desenvolvimento "Americana" é dividida em quatro regiões fictícias (Sudoeste, Noroeste, Nordeste e Sudeste), só para testar comparações; os limites reais continuam pendentes.
 

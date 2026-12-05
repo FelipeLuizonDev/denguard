@@ -22,3 +22,10 @@ CLAUDE.md
 # Sistema operacional
 Thumbs.db
 .DS_Store
+
+# Python (ai-agent)
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+*.egg-info/
