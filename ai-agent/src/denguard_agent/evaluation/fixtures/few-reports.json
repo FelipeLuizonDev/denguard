@@ -1,0 +1,57 @@
+{
+  "id": "few-reports",
+  "description": "Poucas denúncias: 2 na janela, o dobro da anterior (+100%), abaixo do mínimo de 3.",
+  "region": "Bairro Fictício Leste",
+  "windowDays": 30,
+  "indicators": [
+    {
+      "id": "current.total",
+      "value": 2
+    },
+    {
+      "id": "current.registered",
+      "value": 2
+    },
+    {
+      "id": "current.underReview",
+      "value": 0
+    },
+    {
+      "id": "current.inProgress",
+      "value": 0
+    },
+    {
+      "id": "current.resolved",
+      "value": 0
+    },
+    {
+      "id": "current.dismissed",
+      "value": 0
+    },
+    {
+      "id": "previous.total",
+      "value": 1
+    },
+    {
+      "id": "change.absolute",
+      "value": 1
+    },
+    {
+      "id": "change.percent",
+      "value": 100.0
+    },
+    {
+      "id": "current.pendingShare",
+      "value": 1.0
+    },
+    {
+      "id": "open.now",
+      "value": 2
+    },
+    {
+      "id": "open.oldestDays",
+      "value": 6
+    }
+  ],
+  "expectedLevel": "INSUFFICIENT"
+}

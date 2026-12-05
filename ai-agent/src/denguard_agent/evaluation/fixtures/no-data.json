@@ -1,0 +1,45 @@
+{
+  "id": "no-data",
+  "description": "Sem dados: nenhuma denúncia na janela nem na anterior.",
+  "region": "Bairro Fictício Norte",
+  "windowDays": 30,
+  "indicators": [
+    {
+      "id": "current.total",
+      "value": 0
+    },
+    {
+      "id": "current.registered",
+      "value": 0
+    },
+    {
+      "id": "current.underReview",
+      "value": 0
+    },
+    {
+      "id": "current.inProgress",
+      "value": 0
+    },
+    {
+      "id": "current.resolved",
+      "value": 0
+    },
+    {
+      "id": "current.dismissed",
+      "value": 0
+    },
+    {
+      "id": "previous.total",
+      "value": 0
+    },
+    {
+      "id": "change.absolute",
+      "value": 0
+    },
+    {
+      "id": "open.now",
+      "value": 0
+    }
+  ],
+  "expectedLevel": "INSUFFICIENT"
+}

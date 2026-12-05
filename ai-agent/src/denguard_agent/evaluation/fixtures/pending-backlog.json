@@ -1,0 +1,57 @@
+{
+  "id": "pending-backlog",
+  "description": "Concentração de pendências: 8 denúncias, todas pendentes, 12 abertas na região e a mais antiga com 41 dias.",
+  "region": "Bairro Fictício Centro",
+  "windowDays": 30,
+  "indicators": [
+    {
+      "id": "current.total",
+      "value": 8
+    },
+    {
+      "id": "current.registered",
+      "value": 5
+    },
+    {
+      "id": "current.underReview",
+      "value": 2
+    },
+    {
+      "id": "current.inProgress",
+      "value": 1
+    },
+    {
+      "id": "current.resolved",
+      "value": 0
+    },
+    {
+      "id": "current.dismissed",
+      "value": 0
+    },
+    {
+      "id": "previous.total",
+      "value": 7
+    },
+    {
+      "id": "change.absolute",
+      "value": 1
+    },
+    {
+      "id": "change.percent",
+      "value": 14.3
+    },
+    {
+      "id": "current.pendingShare",
+      "value": 1.0
+    },
+    {
+      "id": "open.now",
+      "value": 12
+    },
+    {
+      "id": "open.oldestDays",
+      "value": 41
+    }
+  ],
+  "expectedLevel": "HIGH"
+}

@@ -1,0 +1,61 @@
+{
+  "id": "growth",
+  "description": "Crescimento: 12 denúncias contra 4 na janela anterior (+200%), 9 ainda abertas.",
+  "region": "Bairro Fictício Sul",
+  "windowDays": 30,
+  "indicators": [
+    {
+      "id": "current.total",
+      "value": 12
+    },
+    {
+      "id": "current.registered",
+      "value": 6
+    },
+    {
+      "id": "current.underReview",
+      "value": 2
+    },
+    {
+      "id": "current.inProgress",
+      "value": 1
+    },
+    {
+      "id": "current.resolved",
+      "value": 3
+    },
+    {
+      "id": "current.dismissed",
+      "value": 0
+    },
+    {
+      "id": "previous.total",
+      "value": 4
+    },
+    {
+      "id": "change.absolute",
+      "value": 8
+    },
+    {
+      "id": "change.percent",
+      "value": 200.0
+    },
+    {
+      "id": "current.pendingShare",
+      "value": 0.75
+    },
+    {
+      "id": "current.dismissedShare",
+      "value": 0.0
+    },
+    {
+      "id": "open.now",
+      "value": 9
+    },
+    {
+      "id": "open.oldestDays",
+      "value": 12
+    }
+  ],
+  "expectedLevel": "HIGH"
+}

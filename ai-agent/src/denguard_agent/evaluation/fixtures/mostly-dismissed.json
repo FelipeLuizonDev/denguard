@@ -1,0 +1,61 @@
+{
+  "id": "mostly-dismissed",
+  "description": "Maioria não procedente: 7 denúncias, 5 delas consideradas não procedentes.",
+  "region": "Bairro Fictício Jardim",
+  "windowDays": 30,
+  "indicators": [
+    {
+      "id": "current.total",
+      "value": 7
+    },
+    {
+      "id": "current.registered",
+      "value": 1
+    },
+    {
+      "id": "current.underReview",
+      "value": 0
+    },
+    {
+      "id": "current.inProgress",
+      "value": 0
+    },
+    {
+      "id": "current.resolved",
+      "value": 1
+    },
+    {
+      "id": "current.dismissed",
+      "value": 5
+    },
+    {
+      "id": "previous.total",
+      "value": 6
+    },
+    {
+      "id": "change.absolute",
+      "value": 1
+    },
+    {
+      "id": "change.percent",
+      "value": 16.7
+    },
+    {
+      "id": "current.pendingShare",
+      "value": 0.14
+    },
+    {
+      "id": "current.dismissedShare",
+      "value": 0.83
+    },
+    {
+      "id": "open.now",
+      "value": 1
+    },
+    {
+      "id": "open.oldestDays",
+      "value": 2
+    }
+  ],
+  "expectedLevel": "LOW"
+}
