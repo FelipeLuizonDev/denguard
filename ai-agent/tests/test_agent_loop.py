@@ -3,8 +3,8 @@
 import json
 
 import pytest
-from denguard_agent.agent.loop import AnalysisAgent, AnalysisTimeout, InvalidOutput
 
+from denguard_agent.agent.loop import AnalysisAgent, AnalysisTimeout, InvalidOutput
 from denguard_agent.agent.prompt import load_prompt
 from denguard_agent.clients.denguard_api import LeaseLost
 from denguard_agent.clients.ollama import ModelUnavailable
