@@ -32,6 +32,7 @@ class ErrorCodeTest {
                 Map.entry(ErrorCode.OUTSIDE_SERVICE_AREA, HttpStatus.BAD_REQUEST),
                 Map.entry(ErrorCode.INVALID_PHOTO, HttpStatus.BAD_REQUEST),
                 Map.entry(ErrorCode.PHOTO_TOO_LARGE, HttpStatus.CONTENT_TOO_LARGE),
+                Map.entry(ErrorCode.REPORT_NOT_FOUND, HttpStatus.NOT_FOUND),
                 Map.entry(ErrorCode.UNSUPPORTED_MEDIA_TYPE, HttpStatus.UNSUPPORTED_MEDIA_TYPE),
                 Map.entry(ErrorCode.INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR));
         Properties messages = new Properties();

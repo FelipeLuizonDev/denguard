@@ -5,12 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.denguard.region.domain.GeoPoint;
 import com.denguard.region.domain.Region;
+import com.denguard.user.domain.Role;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * Regras puras da denúncia (T1.06): descrição, status inicial e criação da entidade, sem Spring.
+ * Regras puras da denúncia, sem Spring: descrição, status inicial e criação (T1.06); visibilidade (T1.07).
  */
 class ReportDomainTest {
 
@@ -98,5 +99,20 @@ class ReportDomainTest {
 
         assertThat(report.toString()).contains("REGISTERED")
                 .doesNotContain("vizinho").doesNotContain("0.123456").doesNotContain("0.654321");
+    }
+
+    @Test
+    void scn_rnf04_6_onlyAuthorAndAgentsCanSeeReport() {
+        UUID author = UUID.randomUUID();
+        Report report = Report.register(UUID.randomUUID(), UUID.randomUUID(), author, REGION,
+                "Pneus com água parada", new GeoPoint(0, 0), "k.jpg", NOW);
+
+        assertThat(report.isVisibleTo(author, Role.CITIZEN)).isTrue();
+        assertThat(report.isVisibleTo(UUID.randomUUID(), Role.AGENT)).isTrue();
+        assertThat(report.isVisibleTo(UUID.randomUUID(), Role.CITIZEN)).isFalse();
+        assertThat(report.isVisibleTo(UUID.randomUUID(), Role.ADMIN)).isFalse();
+        // Sem hierarquia de papéis (T1.03): nem o próprio ID com papel de administrador dá acesso.
+        assertThat(report.isVisibleTo(author, Role.ADMIN)).isFalse();
+        assertThat(report.isVisibleTo(null, null)).isFalse();
     }
 }
