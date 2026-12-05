@@ -21,6 +21,18 @@ public record PageQuery(int page, int size) {
      * @throws ApiException {@code VALIDATION_FAILED} com {@code fields.page} e/ou {@code fields.size}
      */
     public static PageQuery parse(String page, String size) {
+        Map<String, String> fields = violations(page, size);
+        if (!fields.isEmpty()) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, fields);
+        }
+        return new PageQuery(parse(page, 0), parse(size, DEFAULT_SIZE));
+    }
+
+    /**
+     * Erros de campo da paginação (campo → chave da mensagem), para juntar com os de outros parâmetros da mesma
+     * rota num único {@code VALIDATION_FAILED}. Vazio se os dois forem válidos.
+     */
+    public static Map<String, String> violations(String page, String size) {
         Map<String, String> fields = new TreeMap<>();
         Integer parsedPage = parse(page, 0);
         Integer parsedSize = parse(size, DEFAULT_SIZE);
@@ -30,10 +42,7 @@ public record PageQuery(int page, int size) {
         if (parsedSize == null || parsedSize < 1 || parsedSize > MAX_SIZE) {
             fields.put("size", "validation.size.range");
         }
-        if (!fields.isEmpty()) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, fields);
-        }
-        return new PageQuery(parsedPage, parsedSize);
+        return fields;
     }
 
     /** Número inteiro do texto, o padrão se ausente, ou {@code null} se não for número. */

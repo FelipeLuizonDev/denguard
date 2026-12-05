@@ -51,14 +51,16 @@ public class ReportService {
     private final ReportRepository reportRepository;
     private final RegionService regionService;
     private final PhotoService photoService;
+    private final ReportAccessService reportAccess;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
     public ReportService(ReportRepository reportRepository, RegionService regionService, PhotoService photoService,
-            PlatformTransactionManager transactionManager, Clock clock) {
+            ReportAccessService reportAccess, PlatformTransactionManager transactionManager, Clock clock) {
         this.reportRepository = reportRepository;
         this.regionService = regionService;
         this.photoService = photoService;
+        this.reportAccess = reportAccess;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
@@ -111,7 +113,7 @@ public class ReportService {
      */
     @Transactional(readOnly = true)
     public ReportResponse findVisible(UUID reportId, AuthenticatedUser user) {
-        return ReportResponse.from(loadVisible(reportId, user));
+        return ReportResponse.from(reportAccess.loadVisible(reportId, user));
     }
 
     /**
@@ -121,7 +123,7 @@ public class ReportService {
      */
     @Transactional(readOnly = true)
     public ReportPhotoResponse loadPhoto(UUID reportId, AuthenticatedUser user) {
-        Report report = loadVisible(reportId, user);
+        Report report = reportAccess.loadVisible(reportId, user);
         String key = report.getPhotoKey();
         byte[] content = photoService.load(key).orElseThrow(() -> {
             // Inconsistência do servidor (P3 da T1.07): vira 500, com o que for preciso para investigar.
@@ -129,17 +131,6 @@ public class ReportService {
             return new IllegalStateException("Foto da denúncia ausente no disco");
         });
         return new ReportPhotoResponse(content, PhotoFormat.ofKey(key).mediaType());
-    }
-
-    /** Ordem: existência (404) antes do dono (403). */
-    private Report loadVisible(UUID reportId, AuthenticatedUser user) {
-        Report report = reportRepository.findWithRegionById(reportId)
-                .orElseThrow(() -> new ApiException(ErrorCode.REPORT_NOT_FOUND));
-        if (!report.isVisibleTo(user.id(), user.role())) {
-            log.warn("Acesso negado à denúncia: id={}, usuário={}", reportId, user.id());
-            throw new ApiException(ErrorCode.ACCESS_DENIED);
-        }
-        return report;
     }
 
     private void removeOrphanPhoto(String photoKey, RuntimeException cause) {
