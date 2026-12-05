@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Denguard API
-  version: 0.8.0
+  version: 0.9.0
   description: |
     Contrato REST único consumido por web e Android (RNF07, RNF08). Cada tarefa adiciona suas rotas aqui.
 
@@ -410,7 +410,8 @@ paths:
       description: |
         O autor (`CITIZEN`) ou qualquer `AGENT` (RF08, RNF04). `ADMIN` não tem acesso. Primeiro a existência
         (404 `REPORT_NOT_FOUND`), depois o dono (403 `ACCESS_DENIED` para denúncia de outro cidadão).
-        Mesma resposta para autor e agente; a visão própria do agente vem com o atendimento (T1.08).
+        O autor recebe `ReportResponse`; o agente recebe `AgentReportResponse`, com a `version` que devolve no
+        `PATCH` de status (ADR 0003).
       operationId: getReport
       tags: [denuncias]
       security:
@@ -419,14 +420,16 @@ paths:
         - $ref: '#/components/parameters/ReportId'
       responses:
         '200':
-          description: Denúncia
+          description: Denúncia, no formato de quem pede (autor ou agente)
           headers:
             X-Request-Id:
               $ref: '#/components/headers/X-Request-Id'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ReportResponse'
+                oneOf:
+                  - $ref: '#/components/schemas/ReportResponse'
+                  - $ref: '#/components/schemas/AgentReportResponse'
         '400':
           description: '`MALFORMED_REQUEST` quando o `id` não é UUID.'
           content:
@@ -482,6 +485,173 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/ReportNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/reports/{id}/status:
+    patch:
+      summary: Mudar o status da denúncia
+      description: |
+        Só `AGENT` (RF07). Segue a máquina do ADR 0003: `REGISTERED → UNDER_REVIEW → IN_PROGRESS → RESOLVED`,
+        e `DISMISSED` a partir de `UNDER_REVIEW` ou `IN_PROGRESS`; `RESOLVED` e `DISMISSED` são finais. A
+        observação (`note`) é obrigatória e **o autor da denúncia a lê** no histórico.
+
+        Ordem das conferências: campos (todos juntos), existência (404), `version` (409 `VERSION_CONFLICT`) e
+        transição (409 `INVALID_STATUS_TRANSITION`). Status, `updatedAt`, `version` e a linha de histórico
+        são gravados na mesma transação. Se dois agentes mudarem ao mesmo tempo com a mesma `version`, só um
+        vence; o outro recebe `VERSION_CONFLICT` e deve recarregar a denúncia.
+      operationId: changeReportStatus
+      tags: [atendimento]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeStatusRequest'
+            example:
+              status: UNDER_REVIEW
+              note: Equipe agendada para vistoria na quinta-feira.
+              version: 0
+      responses:
+        '200':
+          description: Denúncia com o status novo e a `version` incrementada
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentReportResponse'
+        '400':
+          description: |
+            `VALIDATION_FAILED` (campos `status`, `note`, `version`, todos juntos) ou `MALFORMED_REQUEST`
+            (JSON malformado ou `id` que não é UUID).
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                status: 400
+                code: VALIDATION_FAILED
+                message: Há campos inválidos.
+                fields:
+                  note: é obrigatório
+                  status: 'deve ser um dos status: REGISTERED, UNDER_REVIEW, IN_PROGRESS, RESOLVED, DISMISSED'
+                  version: é obrigatório
+                requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ReportNotFound'
+        '409':
+          $ref: '#/components/responses/StatusConflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/reports/{id}/history:
+    get:
+      summary: Histórico de status da denúncia
+      description: |
+        O autor (`CITIZEN`) ou qualquer `AGENT` (RF15, RNF04); `ADMIN` não tem acesso. Ordem cronológica,
+        sem paginação (no máximo 4 mudanças pela máquina de status). Denúncia sem mudanças: lista vazia.
+        O autor vê a observação, mas não o responsável; o agente vê também `responsibleId`.
+      operationId: getReportHistory
+      tags: [atendimento]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: Mudanças de status, da mais antiga para a mais nova
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  oneOf:
+                    - $ref: '#/components/schemas/StatusHistoryResponse'
+                    - $ref: '#/components/schemas/AgentStatusHistoryResponse'
+              example:
+                - previousStatus: REGISTERED
+                  newStatus: UNDER_REVIEW
+                  note: Equipe agendada para vistoria na quinta-feira.
+                  createdAt: '2026-12-06T09:30:00Z'
+        '400':
+          description: '`MALFORMED_REQUEST` quando o `id` não é UUID.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ReportNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/agent/reports:
+    get:
+      summary: Lista de trabalho do agente
+      description: |
+        Só `AGENT` (RF07). Fila de atendimento: das mais antigas para as mais novas (no empate de data, pelo
+        `id`). Sem `status`, traz todas, inclusive `RESOLVED` e `DISMISSED`; com `status`, só as daquele status
+        (um por vez; vários status ficam para a Fase 2). Erros de `status`, `page` e `size` vêm juntos.
+      operationId: listAgentReports
+      tags: [atendimento]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Nome exato de um status (maiúsculas).
+          schema:
+            type: string
+            enum: [REGISTERED, UNDER_REVIEW, IN_PROGRESS, RESOLVED, DISMISSED]
+        - name: page
+          in: query
+          description: Página, a partir de 0.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          description: Itens por página. Fora de 1 a 50 responde 400, sem ajuste silencioso.
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        '200':
+          description: Página de denúncias na visão do agente
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentReportPageResponse'
+        '400':
+          description: '`VALIDATION_FAILED` com `fields.status`, `fields.page` e/ou `fields.size`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -658,6 +828,77 @@ components:
           format: date-time
           description: Última alteração (igual a `createdAt` até a primeira mudança de status).
 
+    AgentReportResponse:
+      description: Denúncia na visão do agente; o mesmo de `ReportResponse` mais a `version` (ADR 0003).
+      allOf:
+        - $ref: '#/components/schemas/ReportResponse'
+        - type: object
+          required: [version]
+          properties:
+            version:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Versão atual; enviar no `PATCH` de status.
+
+    AgentReportPageResponse:
+      type: object
+      description: Página de denúncias na visão do agente.
+      required: [items, page, size, totalItems, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentReportResponse'
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1, maximum: 50 }
+        totalItems: { type: integer, format: int64, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+
+    ChangeStatusRequest:
+      type: object
+      description: Mudança de status. Campos conferidos todos juntos; ausentes viram erro de campo.
+      required: [status, note, version]
+      properties:
+        status:
+          type: string
+          enum: [REGISTERED, UNDER_REVIEW, IN_PROGRESS, RESOLVED, DISMISSED]
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: |
+            Observação lida pelo autor da denúncia. Espaços nas pontas são removidos; de 1 a 500 caracteres
+            (emoji conta 1); sem caracteres de controle, exceto quebra de linha e tabulação.
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Versão que o agente viu (detalhe ou lista); diferente da atual → 409 `VERSION_CONFLICT`.
+
+    StatusHistoryResponse:
+      type: object
+      description: Mudança de status na visão do autor (sem o responsável).
+      required: [previousStatus, newStatus, note, createdAt]
+      properties:
+        previousStatus:
+          type: string
+          enum: [REGISTERED, UNDER_REVIEW, IN_PROGRESS, RESOLVED, DISMISSED]
+        newStatus:
+          type: string
+          enum: [REGISTERED, UNDER_REVIEW, IN_PROGRESS, RESOLVED, DISMISSED]
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    AgentStatusHistoryResponse:
+      description: Mudança de status na visão do agente, com o ID do agente responsável.
+      allOf:
+        - $ref: '#/components/schemas/StatusHistoryResponse'
+        - type: object
+          required: [responsibleId]
+          properties:
+            responsibleId: { type: string, format: uuid }
+
     ReportPageResponse:
       type: object
       description: Página de denúncias.
@@ -724,6 +965,8 @@ components:
         - INVALID_PHOTO
         - PHOTO_TOO_LARGE
         - REPORT_NOT_FOUND
+        - INVALID_STATUS_TRANSITION
+        - VERSION_CONFLICT
         - INTERNAL_ERROR
 
   parameters:
@@ -759,6 +1002,21 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiErrorResponse'
+    StatusConflict:
+      description: |
+        `VERSION_CONFLICT`: a `version` enviada não é a atual, ou outra mudança confirmou antes (recarregue e
+        tente de novo). `INVALID_STATUS_TRANSITION`: o ADR 0003 não permite essa mudança a partir do status
+        atual, inclusive para o mesmo status ou a partir de `RESOLVED`/`DISMISSED`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+          example:
+            status: 409
+            code: VERSION_CONFLICT
+            message: A denúncia foi alterada por outra pessoa. Recarregue e tente de novo.
+            fields: {}
+            requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
     ReportNotFound:
       description: Denúncia inexistente (REPORT_NOT_FOUND).
       content:
