@@ -29,7 +29,8 @@ O worker não acessa o banco. Ele só recebe números agregados da região (cont
 ## Requisitos
 
 - Python 3.11 ou superior.
-- Ollama com o modelo baixado: `ollama pull qwen3:4b` (cerca de 2,5 GB).
+- Ollama com o modelo baixado: `ollama pull qwen3:4b-instruct` (cerca de 2,5 GB). O `qwen3:4b` comum sempre
+  raciocina antes de responder, ignora `OLLAMA_THINK=false` e, na CPU, estoura o orçamento de tempo.
 - Backend rodando com `WORKER_KEY` definida (veja o README da raiz).
 
 ## Instalação
@@ -50,15 +51,15 @@ Por variáveis de ambiente (valores fictícios em `.env.example`, na raiz):
 | `WORKER_KEY` | (obrigatória) | a mesma do backend, com no mínimo 32 caracteres |
 | `DENGUARD_API_URL` | `http://localhost:8080` | `https`, exceto para `localhost` e `127.0.0.1` |
 | `OLLAMA_URL` | `http://localhost:11434` | mesma regra |
-| `OLLAMA_MODEL` | `qwen3:4b` | nome do modelo no Ollama |
+| `OLLAMA_MODEL` | `qwen3:4b-instruct` | nome do modelo no Ollama |
 | `ANALYSIS_MAX_ROUNDS` | `5` | de 2 a 10 |
 | `ANALYSIS_TIME_BUDGET` | `240` | segundos por job; o worker também respeita o lease do backend menos 15 s |
 | `ANALYSIS_TEMPERATURE` | `0.2` | de 0 a 1 |
-| `OLLAMA_THINK` | `false` | modo de raciocínio do qwen3; na CPU, multiplica o tempo |
+| `OLLAMA_THINK` | `false` | modo de raciocínio, para modelos que permitem ligá-lo; na CPU, multiplica o tempo |
 | `POLL_INTERVAL` | `5` | segundos de espera com a fila vazia |
 | `LOG_FORMAT` | vazio | `json` para um evento por linha |
 
-Configuração inválida encerra o worker na subida, com todas as mensagens juntas. Os logs registram o ID do job, a tentativa, as rodadas, as ferramentas e o desfecho. Nunca registram a chave, o token de lease, o prompt nem o texto do modelo.
+Configuração inválida encerra o worker na subida, com todas as mensagens juntas. Os logs registram o ID do job, a tentativa, as rodadas, as ferramentas e o desfecho. Nunca registram a chave, o token de lease, o prompt nem o texto do modelo. Saem sempre em UTF-8, inclusive no Windows.
 
 ## Executar
 
