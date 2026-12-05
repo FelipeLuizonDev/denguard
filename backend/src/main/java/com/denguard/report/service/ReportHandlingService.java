@@ -15,6 +15,8 @@ import com.denguard.report.repository.StatusHistoryRepository;
 import com.denguard.shared.error.ApiException;
 import com.denguard.shared.error.ErrorCode;
 import com.denguard.shared.security.AuthenticatedUser;
+import com.denguard.shared.web.PageQuery;
+import com.denguard.shared.web.PageResponse;
 import com.denguard.user.domain.Role;
 import java.time.Clock;
 import java.time.Instant;
@@ -25,6 +27,9 @@ import java.util.TreeMap;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +45,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReportHandlingService {
 
     private static final Logger log = LoggerFactory.getLogger(ReportHandlingService.class);
+
+    /** Fila de atendimento: mais antigas primeiro; o ID desempata, para a ordem não mudar entre páginas. */
+    private static final Sort OLDEST_FIRST = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
 
     private final ReportAccessService reportAccess;
     private final ReportRepository reportRepository;
@@ -80,6 +88,30 @@ public class ReportHandlingService {
         reportRepository.saveAndFlush(report);
         log.info("Status da denúncia alterado: id={}, {} -> {}, agente={}", reportId, previous, target, agentId);
         return AgentReportResponse.from(report);
+    }
+
+    /**
+     * Lista de trabalho do agente (RF07): todas as denúncias, inclusive finais, ou só as de um status.
+     *
+     * @param status nome exato do status, ou {@code null} para todas
+     * @throws ApiException {@code VALIDATION_FAILED} com {@code fields.status}, {@code fields.page} e/ou
+     *         {@code fields.size}, todos juntos
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<AgentReportResponse> list(String status, String page, String size) {
+        Map<String, String> fields = new TreeMap<>(PageQuery.violations(page, size));
+        Optional<ReportStatus> filter = parseStatus(status);
+        if (status != null && filter.isEmpty()) {
+            fields.put("status", "validation.status.invalid");
+        }
+        if (!fields.isEmpty()) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, fields);
+        }
+        PageQuery query = PageQuery.parse(page, size);
+        Pageable pageable = PageRequest.of(query.page(), query.size(), OLDEST_FIRST);
+        return PageResponse.from(filter
+                .map(value -> reportRepository.findByStatus(value, pageable))
+                .orElseGet(() -> reportRepository.findAllWithRegion(pageable)), AgentReportResponse::from);
     }
 
     /** Detalhe na visão do agente, com a {@code version}. */
