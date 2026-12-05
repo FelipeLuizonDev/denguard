@@ -123,8 +123,11 @@ public class ReportService {
     public ReportPhotoResponse loadPhoto(UUID reportId, AuthenticatedUser user) {
         Report report = loadVisible(reportId, user);
         String key = report.getPhotoKey();
-        byte[] content = photoService.load(key)
-                .orElseThrow(() -> new IllegalStateException("Foto da denúncia ausente no disco"));
+        byte[] content = photoService.load(key).orElseThrow(() -> {
+            // Inconsistência do servidor (P3 da T1.07): vira 500, com o que for preciso para investigar.
+            log.error("Foto da denúncia ausente no disco: id={}, foto={}", reportId, key);
+            return new IllegalStateException("Foto da denúncia ausente no disco");
+        });
         return new ReportPhotoResponse(content, PhotoFormat.ofKey(key).mediaType());
     }
 
@@ -133,6 +136,7 @@ public class ReportService {
         Report report = reportRepository.findWithRegionById(reportId)
                 .orElseThrow(() -> new ApiException(ErrorCode.REPORT_NOT_FOUND));
         if (!report.isVisibleTo(user.id(), user.role())) {
+            log.warn("Acesso negado à denúncia: id={}, usuário={}", reportId, user.id());
             throw new ApiException(ErrorCode.ACCESS_DENIED);
         }
         return report;
