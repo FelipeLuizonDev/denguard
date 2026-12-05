@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -58,6 +59,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             messages.computeIfAbsent(field, key -> new ArrayList<>()).add(violation.getMessage());
         });
         return respond(ErrorCode.VALIDATION_FAILED, join(messages), new HttpHeaders(), request);
+    }
+
+    /**
+     * Outra atualização confirmou antes com a mesma {@code version} (bloqueio otimista, ADR 0003): o cliente
+     * precisa recarregar o recurso.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Object> handleOptimisticLocking(OptimisticLockingFailureException ex, WebRequest request) {
+        return respond(ErrorCode.VERSION_CONFLICT, Map.of(), new HttpHeaders(), request);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

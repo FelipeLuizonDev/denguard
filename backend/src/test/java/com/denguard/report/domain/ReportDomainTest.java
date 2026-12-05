@@ -2,6 +2,7 @@ package com.denguard.report.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.denguard.region.domain.GeoPoint;
 import com.denguard.region.domain.Region;
@@ -11,7 +12,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * Regras puras da denúncia, sem Spring: descrição, status inicial e criação (T1.06); visibilidade (T1.07).
+ * Regras puras da denúncia, sem Spring: descrição, status inicial e criação (T1.06); visibilidade (T1.07);
+ * mudança de status (T1.08).
  */
 class ReportDomainTest {
 
@@ -114,5 +116,55 @@ class ReportDomainTest {
         // Sem hierarquia de papéis (T1.03): nem o próprio ID com papel de administrador dá acesso.
         assertThat(report.isVisibleTo(author, Role.ADMIN)).isFalse();
         assertThat(report.isVisibleTo(null, null)).isFalse();
+    }
+
+    @Test
+    void scn_rf07_1_changeStatusUpdatesReportAndReturnsHistory() {
+        Report report = newReport();
+        UUID agent = UUID.randomUUID();
+        Instant later = NOW.plusSeconds(3600);
+
+        StatusHistory history = report.changeStatus(ReportStatus.UNDER_REVIEW, "  Vistoria agendada  ", agent, later);
+
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.UNDER_REVIEW);
+        assertThat(report.getUpdatedAt()).isEqualTo(later);
+        assertThat(report.getCreatedAt()).isEqualTo(NOW);
+        assertThat(history.getId()).isNotNull();
+        assertThat(history.getReportId()).isEqualTo(report.getId());
+        assertThat(history.getPreviousStatus()).isEqualTo(ReportStatus.REGISTERED);
+        assertThat(history.getNewStatus()).isEqualTo(ReportStatus.UNDER_REVIEW);
+        assertThat(history.getResponsibleId()).isEqualTo(agent);
+        assertThat(history.getNote()).isEqualTo("Vistoria agendada");
+        assertThat(history.getCreatedAt()).isEqualTo(later);
+        assertThat(history.toString()).doesNotContain("Vistoria");
+    }
+
+    @Test
+    void scn_rf07_3_invalidTransitionLeavesReportUnchanged() {
+        Report report = newReport();
+
+        InvalidStatusTransitionException e = catchThrowableOfType(InvalidStatusTransitionException.class,
+                () -> report.changeStatus(ReportStatus.RESOLVED, "Resolvido", UUID.randomUUID(), NOW.plusSeconds(1)));
+
+        assertThat(e.from()).isEqualTo(ReportStatus.REGISTERED);
+        assertThat(e.to()).isEqualTo(ReportStatus.RESOLVED);
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.REGISTERED);
+        assertThat(report.getUpdatedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void scn_rf07_4_changeStatusRequiresValidNoteAndResponsible() {
+        Report report = newReport();
+
+        assertThatThrownBy(() -> report.changeStatus(ReportStatus.UNDER_REVIEW, "  ", UUID.randomUUID(), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> report.changeStatus(ReportStatus.UNDER_REVIEW, "ok", null, NOW))
+                .isInstanceOf(NullPointerException.class);
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.REGISTERED);
+    }
+
+    private static Report newReport() {
+        return Report.register(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), REGION,
+                "Pneus com água parada", new GeoPoint(0, 0), "k.jpg", NOW);
     }
 }
