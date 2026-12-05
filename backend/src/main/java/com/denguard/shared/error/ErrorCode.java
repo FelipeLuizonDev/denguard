@@ -19,6 +19,7 @@ public enum ErrorCode {
     EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
     TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS),
+    OUTSIDE_SERVICE_AREA(HttpStatus.BAD_REQUEST),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;
