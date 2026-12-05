@@ -124,6 +124,51 @@ class DenguardPropertiesTest {
                 });
     }
 
+    @Test
+    void scn_rf09_17_analysisDefaultsApplyWhenAbsent() {
+        runner.withPropertyValues("denguard.jwt.secret=" + "s".repeat(32)).run(context -> {
+            assertThat(context).hasNotFailed();
+            DenguardProperties.Analysis analysis = context.getBean(DenguardProperties.class).analysis();
+            assertThat(analysis.leaseDuration()).isEqualTo(Duration.ofMinutes(5));
+            assertThat(analysis.maxAttempts()).isEqualTo(3);
+            assertThat(analysis.minReports()).isEqualTo(3);
+            assertThat(analysis.workerKeyConfigured()).isFalse();
+        });
+        runner.withPropertyValues("denguard.jwt.secret=" + "s".repeat(32), "denguard.analysis.worker-key=")
+                .run(context -> assertThat(context.getBean(DenguardProperties.class).analysis()
+                        .workerKeyConfigured()).isFalse());
+    }
+
+    @Test
+    void scn_rf09_17_invalidAnalysisSettingsPreventStartupWithoutLeakingTheKey() {
+        String secret = "denguard.jwt.secret=" + "s".repeat(32);
+        String shortKey = "chave-curta-do-worker";
+
+        runner.withPropertyValues(secret, "denguard.analysis.worker-key=" + shortKey).run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(failureMessages(context.getStartupFailure()))
+                    .contains("denguard.analysis.worker-key").doesNotContain(shortKey);
+        });
+        runner.withPropertyValues(secret, "denguard.analysis.max-attempts=0")
+                .run(context -> assertThat(context).hasFailed());
+        runner.withPropertyValues(secret, "denguard.analysis.lease-duration=0s")
+                .run(context -> assertThat(context).hasFailed());
+        runner.withPropertyValues(secret, "denguard.analysis.min-reports=-1")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void scn_rf09_17_workerKeyIsHiddenFromToString() {
+        String key = "k".repeat(40);
+        runner.withPropertyValues("denguard.jwt.secret=" + "s".repeat(32), "denguard.analysis.worker-key=" + key)
+                .run(context -> {
+                    DenguardProperties.Analysis analysis = context.getBean(DenguardProperties.class).analysis();
+                    assertThat(analysis.workerKeyConfigured()).isTrue();
+                    assertThat(analysis.toString()).doesNotContain(key);
+                    assertThat(context.getBean(DenguardProperties.class).toString()).doesNotContain(key);
+                });
+    }
+
     /** Junta as mensagens de toda a cadeia de causas da falha de subida. */
     private static String failureMessages(Throwable failure) {
         List<String> messages = new ArrayList<>();

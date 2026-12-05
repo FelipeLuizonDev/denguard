@@ -90,7 +90,7 @@ class AgentReportListIntegrationTest {
                 .andExpect(jsonPath("$.items[1].id").value(middle.toString()))
                 .andExpect(jsonPath("$.items[2].id").value(newest.toString()))
                 .andExpect(jsonPath("$.items[0].version").value(0))
-                .andExpect(jsonPath("$.items[0].region.name").value("Americana"))
+                .andExpect(jsonPath("$.items[0].region.name").value("Americana Sudoeste"))
                 .andExpect(jsonPath("$.items[0].photoUrl").value("/api/reports/" + oldest + "/photo"))
                 .andExpect(jsonPath("$.items[0].publicId").doesNotExist())
                 .andExpect(jsonPath("$.items[0].authorId").doesNotExist())

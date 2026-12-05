@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 
 /**
  * Registro de denúncia pela rota, com banco e pasta de fotos reais (T1.06).
- * Usa a região de desenvolvimento "Americana" (db/dev/V2).
+ * Usa a região de desenvolvimento "Americana Sudoeste" (db/dev/V2).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -96,7 +96,7 @@ class ReportRegistrationIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("REGISTERED"))
                 .andExpect(jsonPath("$.region.id").value("00000000-0000-0000-0000-000000000001"))
-                .andExpect(jsonPath("$.region.name").value("Americana"))
+                .andExpect(jsonPath("$.region.name").value("Americana Sudoeste"))
                 .andExpect(jsonPath("$.description").value(DESCRIPTION))
                 .andExpect(jsonPath("$.latitude").value(LAT))
                 .andExpect(jsonPath("$.longitude").value(LON))

@@ -108,9 +108,12 @@ class RoleAuthorizationIntegrationTest {
 
     @Test
     void scn_rnf04_8_internalPrefixIsClosedToEveryUser() throws Exception {
-        expectForbidden(INTERNAL_PROBE, citizenToken);
-        expectForbidden(INTERNAL_PROBE, agentToken);
-        expectForbidden(INTERNAL_PROBE, adminToken);
+        // Desde a T1.10 (ADR 0006) só a chave do worker autentica ali: token de usuário nem é lido, então é 401.
+        for (String token : new String[] {citizenToken, agentToken, adminToken}) {
+            call(INTERNAL_PROBE, token)
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        }
         expectUnauthenticated(INTERNAL_PROBE);
     }
 

@@ -58,6 +58,16 @@ Contas de agente de saúde não são criadas pelo cadastro público. Até existi
 
 Use credenciais fictícias e fora do Git, como as demais variáveis.
 
+### Worker de IA e fila de análises
+
+O agente pede uma análise de região em `POST /api/analyses` e recebe 202 com o job; o worker de IA pega os jobs pela API interna (`/api/internal/**`), que só aceita o cabeçalho `X-Worker-Key`:
+
+- a chave vem de `WORKER_KEY` (mínimo 32 caracteres). Vazia, a API sobe, mas a API interna responde sempre 401;
+- token JWT de usuário, de qualquer papel, não abre a API interna;
+- `denguard.analysis.lease-duration` (padrão 5 min), `max-attempts` (3) e `min-reports` (3) ajustam o lease, as tentativas e o mínimo de denúncias para um nível diferente de `INSUFFICIENT`.
+
+No perfil padrão, a área de desenvolvimento "Americana" é dividida em quatro regiões fictícias (Sudoeste, Noroeste, Nordeste e Sudeste), só para testar comparações; os limites reais continuam pendentes.
+
 ### Migrations
 
 - `backend/src/main/resources/db/migration`: schema, aplicado em todos os ambientes.

@@ -93,7 +93,7 @@ class MyReportsIntegrationTest {
                 .andExpect(jsonPath("$.items[1].id").value(middle.toString()))
                 .andExpect(jsonPath("$.items[2].id").value(oldest.toString()))
                 .andExpect(jsonPath("$.items[0].status").value("REGISTERED"))
-                .andExpect(jsonPath("$.items[0].region.name").value("Americana"))
+                .andExpect(jsonPath("$.items[0].region.name").value("Americana Sudoeste"))
                 .andExpect(jsonPath("$.items[0].description").value("Pneus com água parada no quintal."))
                 .andExpect(jsonPath("$.items[0].photoUrl").value("/api/reports/" + newest + "/photo"))
                 .andExpect(jsonPath("$.items[0].createdAt").value("2026-11-03T10:00:00Z"))

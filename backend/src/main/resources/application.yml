@@ -73,3 +73,9 @@ denguard:
     agent:
       email: ${AGENT_EMAIL:}
       password: ${AGENT_PASSWORD:}
+  # Jobs de análise de IA (ADR 0006); sem WORKER_KEY, /api/internal/** responde sempre 401
+  analysis:
+    lease-duration: 5m
+    max-attempts: 3
+    min-reports: 3
+    worker-key: ${WORKER_KEY:}
