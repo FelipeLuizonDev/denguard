@@ -23,10 +23,12 @@ public record DenguardProperties(
         @Valid @NotNull Storage storage,
         @Valid @NotNull Cors cors,
         @Valid @NotNull PurposeTerm purposeTerm,
-        Bootstrap bootstrap) {
+        Bootstrap bootstrap,
+        Analysis analysis) {
 
     public DenguardProperties {
         bootstrap = bootstrap == null ? new Bootstrap(null) : bootstrap;
+        analysis = analysis == null ? new Analysis(null, null, null, null) : analysis;
     }
 
     /** Tamanho mínimo do segredo HS256 (ADR 0004). */
@@ -112,6 +114,54 @@ public record DenguardProperties(
             public String toString() {
                 return "Agent[enabled=" + enabled() + ", email=***, password=***]";
             }
+        }
+    }
+
+    /**
+     * Jobs de análise de IA (T1.10, ADR 0006). Valores ausentes usam o padrão. A conferência fica no construtor,
+     * e não em Bean Validation, para a mensagem de erro nunca trazer a chave do worker.
+     *
+     * @param leaseDuration tempo que o worker tem para concluir o job depois do claim (padrão 5 min)
+     * @param maxAttempts tentativas antes de o job virar {@code FAILED} (padrão 3)
+     * @param minReports mínimo de denúncias na janela para aceitar nível diferente de {@code INSUFFICIENT}
+     *        (padrão 3)
+     * @param workerKey chave do worker em {@code X-Worker-Key}; vazia fecha {@code /api/internal/**}
+     */
+    public record Analysis(Duration leaseDuration, Integer maxAttempts, Integer minReports, String workerKey) {
+
+        /** Tamanho mínimo da chave do worker. */
+        public static final int MIN_WORKER_KEY_LENGTH = 32;
+
+        public Analysis {
+            leaseDuration = leaseDuration == null ? Duration.ofMinutes(5) : leaseDuration;
+            maxAttempts = maxAttempts == null ? 3 : maxAttempts;
+            minReports = minReports == null ? 3 : minReports;
+            workerKey = workerKey == null || workerKey.isEmpty() ? null : workerKey;
+            if (!leaseDuration.isPositive()) {
+                throw new IllegalArgumentException("denguard.analysis.lease-duration deve ser uma duração positiva");
+            }
+            if (maxAttempts < 1) {
+                throw new IllegalArgumentException("denguard.analysis.max-attempts deve ser ao menos 1");
+            }
+            if (minReports < 0) {
+                throw new IllegalArgumentException("denguard.analysis.min-reports não pode ser negativo");
+            }
+            if (workerKey != null && workerKey.length() < MIN_WORKER_KEY_LENGTH) {
+                throw new IllegalArgumentException("denguard.analysis.worker-key deve ter ao menos "
+                        + MIN_WORKER_KEY_LENGTH + " caracteres");
+            }
+        }
+
+        /** Indica se o worker pode se autenticar. */
+        public boolean workerKeyConfigured() {
+            return workerKey != null;
+        }
+
+        /** Nunca expõe a chave do worker em logs (CLAUDE.md §8.4). */
+        @Override
+        public String toString() {
+            return "Analysis[leaseDuration=" + leaseDuration + ", maxAttempts=" + maxAttempts + ", minReports="
+                    + minReports + ", workerKey=" + (workerKeyConfigured() ? "***" : "<vazia>") + "]";
         }
     }
 
