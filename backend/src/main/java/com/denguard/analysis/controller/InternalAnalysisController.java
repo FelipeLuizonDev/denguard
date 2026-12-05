@@ -2,6 +2,9 @@ package com.denguard.analysis.controller;
 
 import com.denguard.analysis.domain.AnalysisTool;
 import com.denguard.analysis.dto.AnalysisClaimResponse;
+import com.denguard.analysis.dto.AnalysisFailureRequest;
+import com.denguard.analysis.dto.AnalysisResponse;
+import com.denguard.analysis.dto.AnalysisResultRequest;
 import com.denguard.analysis.dto.AnalysisToolResponse;
 import com.denguard.analysis.service.WorkerAnalysisService;
 import java.util.UUID;
@@ -9,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -54,5 +58,21 @@ public class InternalAnalysisController {
     public AnalysisToolResponse indicators(@PathVariable UUID id,
             @RequestHeader(name = LEASE_HEADER, required = false) String leaseToken) {
         return workerService.tool(id, leaseToken, AnalysisTool.INDICATORS);
+    }
+
+    /** Entrega o resultado; 400 com todos os campos inválidos, e o job segue {@code RUNNING}. */
+    @PostMapping("/api/internal/analyses/{id}/result")
+    public AnalysisResponse result(@PathVariable UUID id,
+            @RequestHeader(name = LEASE_HEADER, required = false) String leaseToken,
+            @RequestBody AnalysisResultRequest body) {
+        return workerService.complete(id, leaseToken, body);
+    }
+
+    /** Relata a falha; o job volta à fila ou termina {@code FAILED}. */
+    @PostMapping("/api/internal/analyses/{id}/failure")
+    public AnalysisResponse failure(@PathVariable UUID id,
+            @RequestHeader(name = LEASE_HEADER, required = false) String leaseToken,
+            @RequestBody AnalysisFailureRequest body) {
+        return workerService.fail(id, leaseToken, body);
     }
 }

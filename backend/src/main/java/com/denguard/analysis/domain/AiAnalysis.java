@@ -141,6 +141,48 @@ public class AiAnalysis {
                 && now.isBefore(leaseExpiresAt);
     }
 
+    /**
+     * Conclui o job com o resultado já validado; {@code generatedAt} e {@code completedAt} são do servidor.
+     */
+    public void complete(String resultJson, String model, String promptVersion, Instant now) {
+        requireRunning();
+        status = AnalysisStatus.COMPLETED;
+        result = Objects.requireNonNull(resultJson, "resultJson");
+        this.model = Objects.requireNonNull(model, "model");
+        this.promptVersion = Objects.requireNonNull(promptVersion, "promptVersion");
+        generatedAt = now;
+        completedAt = now;
+        releaseLease();
+    }
+
+    /**
+     * Registra a falha relatada pelo worker: volta a {@code PENDING} se for {@code retryable} e ainda houver
+     * tentativas; senão, encerra como {@code FAILED} com código e mensagem visíveis ao agente.
+     */
+    public void fail(AnalysisFailureCode code, String message, boolean retryable, int maxAttempts, Instant now) {
+        requireRunning();
+        releaseLease();
+        if (retryable && attempts < maxAttempts) {
+            status = AnalysisStatus.PENDING;
+            return;
+        }
+        status = AnalysisStatus.FAILED;
+        failureCode = code.name();
+        failureMessage = Objects.requireNonNull(message, "message");
+        completedAt = now;
+    }
+
+    private void requireRunning() {
+        if (status != AnalysisStatus.RUNNING) {
+            throw new IllegalStateException("job não está em execução");
+        }
+    }
+
+    private void releaseLease() {
+        leaseToken = null;
+        leaseExpiresAt = null;
+    }
+
     public AnalysisWindow window() {
         return new AnalysisWindow(windowDays, windowStart, windowEnd);
     }
