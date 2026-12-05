@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Denguard API
-  version: 0.10.0
+  version: 0.11.0
   description: |
     Contrato REST único consumido por web e Android (RNF07, RNF08). Cada tarefa adiciona suas rotas aqui.
 
@@ -20,7 +20,7 @@ info:
     | `/api/public/**`, `POST /api/auth/register`, `POST /api/auth/login` | qualquer pessoa |
     | `/api/agent/**` | só `AGENT` |
     | `/api/admin/**` | só `ADMIN` |
-    | `/api/internal/**` | nenhum usuário (reservado ao worker de IA) |
+    | `/api/internal/**` | só o worker de IA, pelo cabeçalho `X-Worker-Key` (ADR 0006); token de usuário dá 401 |
     | demais rotas | autenticado, com o papel indicado em cada rota |
 servers:
   - url: http://localhost:8080
@@ -723,6 +723,341 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/analyses:
+    post:
+      summary: Pedir análise de região
+      description: |
+        Só `AGENT` (RF09). Cria um job `PENDING` para a região e a janela (`windowDays` 7, 14 ou 30; ausente
+        vale 30) e responde 202 sem esperar o worker. A janela termina no instante do pedido. Se já houver job
+        `PENDING` ou `RUNNING` para a mesma região e janela, a resposta é 202 com esse job, sem criar outro.
+
+        O resultado é uma classificação experimental baseada em denúncias, não uma previsão epidemiológica.
+      operationId: requestAnalysis
+      tags: [analise]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnalysisRequest'
+            example:
+              regionId: 00000000-0000-0000-0000-000000000001
+              windowDays: 30
+      responses:
+        '202':
+          description: Job criado (ou o igual já em andamento)
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+            Location:
+              description: URL do job, `/api/analyses/{id}`.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+        '400':
+          description: |
+            `VALIDATION_FAILED` (`regionId` ausente, inválido ou inexistente; `windowDays` fora de 7, 14 ou 30)
+            ou `MALFORMED_REQUEST`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/analyses/{id}:
+    get:
+      summary: Consultar análise
+      description: |
+        Só `AGENT`. `indicators` aparece depois do primeiro claim; `result` só em `COMPLETED`; `failure` só em
+        `FAILED`. Não expõe token de lease nem quem pediu.
+      operationId: getAnalysis
+      tags: [analise]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AnalysisId'
+      responses:
+        '200':
+          description: Job com estado, indicadores e resultado ou falha
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/AnalysisNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/internal/analyses/claim:
+    post:
+      summary: Pegar o próximo job (worker)
+      description: |
+        Só o worker. Pega o job `PENDING` mais antigo, ou um `RUNNING` com lease vencido e tentativas sobrando,
+        com `FOR UPDATE SKIP LOCKED`: dois workers nunca pegam o mesmo job. Grava `RUNNING`, soma uma tentativa
+        e gera um `leaseToken` novo, válido por `denguard.analysis.lease-duration` (padrão 5 min). No primeiro
+        claim congela o snapshot de indicadores. Antes de escolher, encerra como `FAILED` (`LEASE_EXPIRED`) os
+        jobs de lease vencido sem tentativas sobrando (padrão 3).
+      operationId: claimAnalysis
+      tags: [worker]
+      security:
+        - workerKey: []
+      responses:
+        '200':
+          description: Job entregue
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisClaimResponse'
+        '204':
+          description: Nenhum job disponível
+        '401':
+          $ref: '#/components/responses/WorkerUnauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/internal/analyses/{id}/tools/region-summary:
+    get:
+      summary: Ferramenta get_region_summary (worker)
+      description: |
+        Só o worker, com o lease atual. Sem argumentos: região e janela são as do job, lidas do snapshot
+        congelado. Região, janela, `current.total`, contagens por status (`current.registered`, `current.underReview`, `current.inProgress`, `current.resolved`, `current.dismissed`), `open.now` e `open.oldestDays`. Indicador sem valor definido (por exemplo, `change.percent` sem período anterior)
+        não aparece.
+      operationId: getRegionSummary
+      tags: [worker]
+      security:
+        - workerKey: []
+      parameters:
+        - $ref: '#/components/parameters/AnalysisId'
+        - $ref: '#/components/parameters/LeaseToken'
+      responses:
+        '200':
+          description: Fatia do snapshot
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisToolResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/WorkerUnauthorized'
+        '404':
+          $ref: '#/components/responses/AnalysisNotFound'
+        '409':
+          $ref: '#/components/responses/LeaseConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/internal/analyses/{id}/tools/compare-periods:
+    get:
+      summary: Ferramenta compare_periods (worker)
+      description: |
+        Só o worker, com o lease atual. Sem argumentos: região e janela são as do job, lidas do snapshot
+        congelado. `current.total`, `previous.total`, `change.absolute` e `change.percent`. Indicador sem valor definido (por exemplo, `change.percent` sem período anterior)
+        não aparece.
+      operationId: comparePeriods
+      tags: [worker]
+      security:
+        - workerKey: []
+      parameters:
+        - $ref: '#/components/parameters/AnalysisId'
+        - $ref: '#/components/parameters/LeaseToken'
+      responses:
+        '200':
+          description: Fatia do snapshot
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisToolResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/WorkerUnauthorized'
+        '404':
+          $ref: '#/components/responses/AnalysisNotFound'
+        '409':
+          $ref: '#/components/responses/LeaseConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/internal/analyses/{id}/tools/indicators:
+    get:
+      summary: Ferramenta get_indicators (worker)
+      description: |
+        Só o worker, com o lease atual. Sem argumentos: região e janela são as do job, lidas do snapshot
+        congelado. A lista completa de indicadores do snapshot. Indicador sem valor definido (por exemplo, `change.percent` sem período anterior)
+        não aparece.
+      operationId: getIndicators
+      tags: [worker]
+      security:
+        - workerKey: []
+      parameters:
+        - $ref: '#/components/parameters/AnalysisId'
+        - $ref: '#/components/parameters/LeaseToken'
+      responses:
+        '200':
+          description: Fatia do snapshot
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisToolResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/WorkerUnauthorized'
+        '404':
+          $ref: '#/components/responses/AnalysisNotFound'
+        '409':
+          $ref: '#/components/responses/LeaseConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/internal/analyses/{id}/result:
+    post:
+      summary: Entregar o resultado (worker)
+      description: |
+        Só o worker, com o lease atual. Validado contra o snapshot: `sourceId` precisa existir e `value` ser
+        igual ao do snapshot. Com `current.total` abaixo de `denguard.analysis.min-reports` (padrão 3), só
+        `INSUFFICIENT` é aceito. Campos fora do contrato (por exemplo, `confidence`) são recusados. Todos os
+        erros voltam juntos e o job continua `RUNNING`. Aceito, o job vira `COMPLETED`; `generatedAt` e
+        `completedAt` são do servidor.
+      operationId: completeAnalysis
+      tags: [worker]
+      security:
+        - workerKey: []
+      parameters:
+        - $ref: '#/components/parameters/AnalysisId'
+        - $ref: '#/components/parameters/LeaseToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisResultRequest'
+            example:
+              level: MODERATE
+              justification: Doze denúncias na janela, com crescimento em relação ao período anterior.
+              evidence:
+                - indicator: Denúncias na janela
+                  value: 12
+                  sourceId: current.total
+              limitations: [Classificação experimental baseada só em denúncias.]
+              recommendations: [Priorizar a vistoria das denúncias abertas.]
+              model: qwen3:4b
+              promptVersion: v1
+      responses:
+        '200':
+          description: Job `COMPLETED`
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+        '400':
+          description: '`VALIDATION_FAILED` (todos os campos juntos) ou `MALFORMED_REQUEST`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                status: 400
+                code: VALIDATION_FAILED
+                message: Há campos inválidos.
+                fields:
+                  level: com menos denúncias que o mínimo na janela, só INSUFFICIENT é aceito
+                  evidence[0].value: difere do valor do indicador no snapshot
+                  confidence: campo não previsto no contrato
+                requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+        '401':
+          $ref: '#/components/responses/WorkerUnauthorized'
+        '404':
+          $ref: '#/components/responses/AnalysisNotFound'
+        '409':
+          $ref: '#/components/responses/LeaseConflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/internal/analyses/{id}/failure:
+    post:
+      summary: Relatar falha (worker)
+      description: |
+        Só o worker, com o lease atual. `retryable` com tentativas sobrando: o job volta a `PENDING` e o lease é
+        limpo. Caso contrário, `FAILED` com `code` e `message`, que o agente vê.
+      operationId: failAnalysis
+      tags: [worker]
+      security:
+        - workerKey: []
+      parameters:
+        - $ref: '#/components/parameters/AnalysisId'
+        - $ref: '#/components/parameters/LeaseToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisFailureRequest'
+            example:
+              code: MODEL_UNAVAILABLE
+              message: O Ollama não respondeu.
+              retryable: true
+      responses:
+        '200':
+          description: Job `PENDING` (volta à fila) ou `FAILED`
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/WorkerUnauthorized'
+        '404':
+          $ref: '#/components/responses/AnalysisNotFound'
+        '409':
+          $ref: '#/components/responses/LeaseConflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   headers:
     X-Request-Id:
@@ -733,6 +1068,177 @@ components:
         pattern: '^[A-Za-z0-9-]{1,64}$'
 
   schemas:
+    CreateAnalysisRequest:
+      type: object
+      required: [regionId]
+      properties:
+        regionId: { type: string, format: uuid }
+        windowDays:
+          type: integer
+          enum: [7, 14, 30]
+          default: 30
+
+    AnalysisRegionResponse:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+
+    IndicatorResponse:
+      type: object
+      required: [id, value]
+      properties:
+        id:
+          type: string
+          description: |
+            `current.total`, `current.registered`, `current.underReview`, `current.inProgress`,
+            `current.resolved`, `current.dismissed`, `previous.total`, `change.absolute`, `change.percent`,
+            `current.pendingShare`, `current.dismissedShare`, `open.now` ou `open.oldestDays`.
+          example: current.total
+        value: { type: number, example: 12 }
+
+    EvidenceResponse:
+      type: object
+      required: [indicator, value, sourceId]
+      properties:
+        indicator: { type: string, minLength: 1, maxLength: 100 }
+        value: { type: number }
+        sourceId: { type: string, description: '`id` de um indicador do snapshot.' }
+
+    AnalysisResultResponse:
+      type: object
+      required: [level, justification, evidence, limitations, recommendations, generatedAt, model, promptVersion]
+      properties:
+        level:
+          type: string
+          enum: [LOW, MODERATE, HIGH, INSUFFICIENT]
+          description: Nível de atenção estimado. Sem dados suficientes, `INSUFFICIENT`.
+        justification: { type: string }
+        evidence:
+          type: array
+          items: { $ref: '#/components/schemas/EvidenceResponse' }
+        limitations:
+          type: array
+          items: { type: string }
+        recommendations:
+          type: array
+          items: { type: string }
+        generatedAt: { type: string, format: date-time }
+        model: { type: string, example: 'qwen3:4b' }
+        promptVersion: { type: string, example: v1 }
+
+    AnalysisFailureResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [WORKER_ERROR, INVALID_OUTPUT, TIMEOUT, MODEL_UNAVAILABLE, LEASE_EXPIRED]
+        message: { type: string }
+
+    AnalysisResponse:
+      type: object
+      required: [id, region, windowDays, windowStart, windowEnd, status, attempts, requestedAt]
+      properties:
+        id: { type: string, format: uuid }
+        region: { $ref: '#/components/schemas/AnalysisRegionResponse' }
+        windowDays: { type: integer, enum: [7, 14, 30] }
+        windowStart: { type: string, format: date-time }
+        windowEnd: { type: string, format: date-time }
+        status:
+          type: string
+          enum: [PENDING, RUNNING, COMPLETED, FAILED]
+        attempts: { type: integer, minimum: 0 }
+        requestedAt: { type: string, format: date-time }
+        completedAt: { type: [string, 'null'], format: date-time }
+        indicators:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/IndicatorResponse' }
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/AnalysisResultResponse'
+            - type: 'null'
+        failure:
+          oneOf:
+            - $ref: '#/components/schemas/AnalysisFailureResponse'
+            - type: 'null'
+
+    AnalysisWindowResponse:
+      type: object
+      required: [days, start, end, previousStart]
+      properties:
+        days: { type: integer, enum: [7, 14, 30] }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        previousStart:
+          type: string
+          format: date-time
+          description: Início da janela anterior, de mesmo tamanho, que termina em `start`.
+
+    AnalysisClaimResponse:
+      type: object
+      required: [id, leaseToken, leaseExpiresAt, attempt, region, windowDays, windowStart, windowEnd]
+      properties:
+        id: { type: string, format: uuid }
+        leaseToken:
+          type: string
+          format: uuid
+          description: Vai no cabeçalho `X-Lease-Token` das chamadas seguintes sobre o job.
+        leaseExpiresAt: { type: string, format: date-time }
+        attempt: { type: integer, minimum: 1 }
+        region: { $ref: '#/components/schemas/AnalysisRegionResponse' }
+        windowDays: { type: integer, enum: [7, 14, 30] }
+        windowStart: { type: string, format: date-time }
+        windowEnd: { type: string, format: date-time }
+
+    AnalysisToolResponse:
+      type: object
+      required: [region, window, indicators]
+      properties:
+        region: { $ref: '#/components/schemas/AnalysisRegionResponse' }
+        window: { $ref: '#/components/schemas/AnalysisWindowResponse' }
+        indicators:
+          type: array
+          items: { $ref: '#/components/schemas/IndicatorResponse' }
+
+    AnalysisResultRequest:
+      type: object
+      additionalProperties: false
+      required: [level, justification, evidence, limitations, model, promptVersion]
+      properties:
+        level:
+          type: string
+          enum: [LOW, MODERATE, HIGH, INSUFFICIENT]
+        justification: { type: string, minLength: 1, maxLength: 2000 }
+        evidence:
+          type: array
+          minItems: 0
+          maxItems: 10
+          description: De 1 a 10 itens; com `INSUFFICIENT`, de 0 a 10.
+          items: { $ref: '#/components/schemas/EvidenceResponse' }
+        limitations:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: { type: string, minLength: 1, maxLength: 300 }
+        recommendations:
+          type: array
+          maxItems: 5
+          items: { type: string, minLength: 1, maxLength: 300 }
+        model: { type: string, minLength: 1, maxLength: 100 }
+        promptVersion: { type: string, minLength: 1, maxLength: 50 }
+
+    AnalysisFailureRequest:
+      type: object
+      required: [code, message, retryable]
+      properties:
+        code:
+          type: string
+          enum: [WORKER_ERROR, INVALID_OUTPUT, TIMEOUT, MODEL_UNAVAILABLE]
+        message: { type: string, minLength: 1, maxLength: 300 }
+        retryable: { type: boolean }
+
     HealthResponse:
       type: object
       required: [status]
@@ -1079,9 +1585,23 @@ components:
         - REPORT_NOT_FOUND
         - INVALID_STATUS_TRANSITION
         - VERSION_CONFLICT
+        - ANALYSIS_NOT_FOUND
+        - ANALYSIS_LEASE_CONFLICT
         - INTERNAL_ERROR
 
   parameters:
+    AnalysisId:
+      name: id
+      in: path
+      required: true
+      description: ID do job de análise (UUID).
+      schema: { type: string, format: uuid }
+    LeaseToken:
+      name: X-Lease-Token
+      in: header
+      required: true
+      description: '`leaseToken` do claim atual. Ausente, antigo ou vencido: 409 `ANALYSIS_LEASE_CONFLICT`.'
+      schema: { type: string, format: uuid }
     ReportId:
       name: id
       in: path
@@ -1186,6 +1706,40 @@ components:
             message: A foto deve ter no máximo 5 MB.
             fields: {}
             requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+    AnalysisNotFound:
+      description: Job de análise inexistente (ANALYSIS_NOT_FOUND).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+          example:
+            status: 404
+            code: ANALYSIS_NOT_FOUND
+            message: Análise não encontrada.
+            fields: {}
+            requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+    LeaseConflict:
+      description: |
+        `ANALYSIS_LEASE_CONFLICT`: o job não está `RUNNING`, o lease venceu ou o `X-Lease-Token` não é o atual.
+        Nada é gravado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+          example:
+            status: 409
+            code: ANALYSIS_LEASE_CONFLICT
+            message: 'O job não está mais com este worker: o lease venceu, mudou ou o job já terminou.'
+            fields: {}
+            requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+    WorkerUnauthorized:
+      description: |
+        `UNAUTHENTICATED`: sem `X-Worker-Key`, chave errada ou `WORKER_KEY` não configurada no servidor. Token
+        JWT de usuário, de qualquer papel, não abre `/api/internal/**`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
     InternalError:
       description: Erro inesperado (INTERNAL_ERROR), sem detalhe técnico.
       content:
@@ -1199,6 +1753,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: JWT HS256 emitido em POST /api/auth/login, válido por 30 min.
+    workerKey:
+      type: apiKey
+      in: header
+      name: X-Worker-Key
+      description: Chave do worker de IA (variável `WORKER_KEY`, mínimo 32 caracteres), só em `/api/internal/**`.
 
 security:
   - bearerAuth: []
