@@ -120,6 +120,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case UNSUPPORTED_MEDIA_TYPE -> ErrorCode.UNSUPPORTED_MEDIA_TYPE;
             case UNAUTHORIZED -> ErrorCode.UNAUTHENTICATED;
             case FORBIDDEN -> ErrorCode.ACCESS_DENIED;
+            // Upload acima do limite do multipart; a única rota multipart é a de denúncia, com foto.
+            case CONTENT_TOO_LARGE -> ErrorCode.PHOTO_TOO_LARGE;
             default -> resolved.is4xxClientError() ? ErrorCode.MALFORMED_REQUEST : ErrorCode.INTERNAL_ERROR;
         };
     }

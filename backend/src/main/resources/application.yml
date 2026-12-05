@@ -51,6 +51,10 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+  tomcat:
+    # Corpo excedente que o Tomcat ainda lê e descarta depois de recusar um upload grande (413).
+    # Abaixo disso, a conexão é derrubada e o cliente não recebe o PHOTO_TOO_LARGE.
+    max-swallow-size: 10MB
 
 denguard:
   jwt:
