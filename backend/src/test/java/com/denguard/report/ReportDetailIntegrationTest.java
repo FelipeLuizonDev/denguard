@@ -206,7 +206,7 @@ class ReportDetailIntegrationTest {
     }
 
     @Test
-    void scn_rnf04_5_agentOpensAnyReportAndAdminCannot() throws Exception {
+    void scn_rnf04_17_agentOpensAnyReportAndAdminCannot() throws Exception {
         String id = registerReport(citizenA);
 
         get("/api/reports/" + id, agent)
@@ -222,7 +222,7 @@ class ReportDetailIntegrationTest {
     }
 
     @Test
-    void scn_rnf04_5_missingOrExpiredTokenReturns401() throws Exception {
+    void scn_rnf04_17_missingOrExpiredTokenReturns401() throws Exception {
         String id = registerReport(citizenA);
 
         for (String path : List.of("/api/reports/" + id, "/api/reports/" + id + "/photo")) {

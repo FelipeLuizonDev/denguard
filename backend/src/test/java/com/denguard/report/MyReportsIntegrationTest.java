@@ -188,7 +188,7 @@ class MyReportsIntegrationTest {
     }
 
     @Test
-    void scn_rnf04_5_onlyCitizensUseMine() throws Exception {
+    void scn_rnf04_17_onlyCitizensUseMine() throws Exception {
         String agent = userWithRole("lista.agente@exemplo.dev", "AGENT");
         String admin = userWithRole("lista.admin@exemplo.dev", "ADMIN");
 

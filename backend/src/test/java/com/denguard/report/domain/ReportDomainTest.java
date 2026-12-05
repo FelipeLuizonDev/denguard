@@ -102,7 +102,7 @@ class ReportDomainTest {
     }
 
     @Test
-    void scn_rnf04_6_onlyAuthorAndAgentsCanSeeReport() {
+    void scn_rnf04_18_onlyAuthorAndAgentsCanSeeReport() {
         UUID author = UUID.randomUUID();
         Report report = Report.register(UUID.randomUUID(), UUID.randomUUID(), author, REGION,
                 "Pneus com água parada", new GeoPoint(0, 0), "k.jpg", NOW);
