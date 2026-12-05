@@ -1,5 +1,7 @@
 package com.denguard.config;
 
+import com.denguard.user.domain.Emails;
+import com.denguard.user.domain.PasswordPolicy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
@@ -20,7 +22,12 @@ public record DenguardProperties(
         @Valid @NotNull Jwt jwt,
         @Valid @NotNull Storage storage,
         @Valid @NotNull Cors cors,
-        @Valid @NotNull PurposeTerm purposeTerm) {
+        @Valid @NotNull PurposeTerm purposeTerm,
+        Bootstrap bootstrap) {
+
+    public DenguardProperties {
+        bootstrap = bootstrap == null ? new Bootstrap(null) : bootstrap;
+    }
 
     /** Tamanho mínimo do segredo HS256 (ADR 0004). */
     public static final int MIN_SECRET_LENGTH = 32;
@@ -60,6 +67,52 @@ public record DenguardProperties(
      */
     public record PurposeTerm(@NotBlank @Pattern(regexp = "^[A-Za-z0-9][A-Za-z0-9._-]{0,29}$",
             message = "deve ter até 30 caracteres: letras, dígitos, ponto, hífen ou sublinhado") String version) {
+    }
+
+    /** Dados criados na subida da API. */
+    public record Bootstrap(Agent agent) {
+
+        public Bootstrap {
+            agent = agent == null ? new Agent(null, null) : agent;
+        }
+
+        /**
+         * Conta de agente inicial (T1.03): e-mail vazio desliga a criação. A validação fica no construtor,
+         * e não em Bean Validation, para a mensagem de erro nunca trazer o valor rejeitado.
+         */
+        public record Agent(String email, String password) {
+
+            public Agent {
+                email = email == null || email.isBlank() ? null : email.strip();
+                password = password == null || password.isEmpty() ? null : password;
+                if (email != null) {
+                    if (!Emails.hasValidFormat(Emails.normalize(email))
+                            || Emails.normalize(email).length() > Emails.MAX_LENGTH) {
+                        throw new IllegalArgumentException("denguard.bootstrap.agent.email deve ser um e-mail válido");
+                    }
+                    if (password == null) {
+                        throw new IllegalArgumentException(
+                                "denguard.bootstrap.agent.password é obrigatória quando o e-mail está preenchido");
+                    }
+                    if (PasswordPolicy.violation(password, Emails.normalize(email)).isPresent()) {
+                        throw new IllegalArgumentException("denguard.bootstrap.agent.password deve ter de "
+                                + PasswordPolicy.MIN_LENGTH + " a " + PasswordPolicy.MAX_LENGTH
+                                + " caracteres (até 72 bytes) e ser diferente do e-mail");
+                    }
+                }
+            }
+
+            /** Indica se a conta deve ser criada. */
+            public boolean enabled() {
+                return email != null;
+            }
+
+            /** Nunca expõe e-mail nem senha em logs (CLAUDE.md §8.4). */
+            @Override
+            public String toString() {
+                return "Agent[enabled=" + enabled() + ", email=***, password=***]";
+            }
+        }
     }
 
     /** Origens permitidas no CORS: esquema, host e porta, sem curinga. */

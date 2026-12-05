@@ -63,17 +63,34 @@ public class User {
      */
     public static User newCitizen(UUID id, String name, String email, String passwordHash,
             String purposeTermVersion, Instant now) {
+        User user = newActive(id, name, email, passwordHash, Role.CITIZEN, now);
+        user.purposeTermVersion = Objects.requireNonNull(purposeTermVersion);
+        user.purposeTermAcceptedAt = now;
+        return user;
+    }
+
+    /**
+     * Cria uma conta de agente de saúde ativa (conta de agente inicial, T1.03). Sem aceite de termo:
+     * o termo de finalidade é do cidadão.
+     *
+     * @param email já normalizado ({@link Emails#normalize})
+     * @param passwordHash hash BCrypt, nunca a senha em texto puro
+     */
+    public static User newAgent(UUID id, String name, String email, String passwordHash, Instant now) {
+        return newActive(id, name, email, passwordHash, Role.AGENT, now);
+    }
+
+    private static User newActive(UUID id, String name, String email, String passwordHash, Role role,
+            Instant now) {
         User user = new User();
         user.id = Objects.requireNonNull(id);
         user.name = Objects.requireNonNull(name);
         user.email = Objects.requireNonNull(email);
         user.passwordHash = Objects.requireNonNull(passwordHash);
-        user.role = Role.CITIZEN;
+        user.role = role;
         user.active = true;
         user.tokenVersion = 0;
-        user.purposeTermVersion = Objects.requireNonNull(purposeTermVersion);
-        user.purposeTermAcceptedAt = Objects.requireNonNull(now);
-        user.createdAt = now;
+        user.createdAt = Objects.requireNonNull(now);
         user.updatedAt = now;
         return user;
     }
