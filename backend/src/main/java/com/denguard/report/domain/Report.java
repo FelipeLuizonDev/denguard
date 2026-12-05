@@ -61,9 +61,10 @@ public class Report {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** Nulo só antes de persistir; o Hibernate grava 0 no insert (bloqueio otimista, ADR 0003). */
     @Version
     @Column(nullable = false)
-    private long version;
+    private Long version;
 
     /** Exigido pelo JPA. */
     protected Report() {
@@ -141,7 +142,7 @@ public class Report {
         return updatedAt;
     }
 
-    public long getVersion() {
+    public Long getVersion() {
         return version;
     }
 
