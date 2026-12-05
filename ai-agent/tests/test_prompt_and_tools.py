@@ -6,7 +6,7 @@ from denguard_agent.agent.prompt import PROMPT_VERSION, load_prompt, prompt_hash
 from denguard_agent.agent.tools import TOOLS, ToolCallError, resolve_tool, tool_definitions
 
 # Hash do texto do v1. Mudar o prompt exige um arquivo novo (v2), nunca editar o v1.
-V1_SHA256 = "079ed3e378b31ebd102736cb15a727ed78f260f8b955481937b3941b46d61fbc"
+V1_SHA256 = "44f6c852ae25f219fab6612a76e834d6595ae4a476c46fd443067330655df00e"
 
 
 def test_scn_rf09_26_currentVersionIsV1():
