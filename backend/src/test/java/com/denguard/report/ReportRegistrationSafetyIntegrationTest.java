@@ -14,6 +14,8 @@ import com.denguard.config.DenguardProperties;
 import com.denguard.purposeterm.service.PurposeTermService;
 import com.denguard.report.repository.ReportRepository;
 import com.denguard.support.ApiTestClient;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -73,6 +75,9 @@ class ReportRegistrationSafetyIntegrationTest {
     @MockitoSpyBean
     private ReportRepository reportRepository;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     private String token;
 
     @BeforeEach
@@ -113,7 +118,9 @@ class ReportRegistrationSafetyIntegrationTest {
                     throw new IllegalStateException("falha no commit (simulada)");
                 }
             });
-            return invocation.callRealMethod();
+            // O repositório é uma interface (proxy JDK): callRealMethod() falharia antes do commit.
+            entityManager.persist(invocation.getArgument(0));
+            return invocation.getArgument(0);
         }).when(reportRepository).save(any());
         long photosBefore = photoCount();
 
