@@ -39,6 +39,7 @@ class AgentReport:
     rounds: int = 0
     tools: list[str] = field(default_factory=list)
     level: str | None = None
+    corrections: int = 0
 
 
 def result_schema() -> dict:
@@ -84,16 +85,19 @@ class AnalysisAgent:
                 if last:
                     break
                 messages.append({"role": "user", "content": NEED_TOOLS})
+                report.corrections += 1
                 continue
             try:
                 result = parse_result(message.content, seen)
                 self._api.submit_result(job, result.to_request(self._ollama.model, self._prompt_version))
             except OutputError as error:
                 messages.append({"role": "user", "content": _correction(error.errors)})
+                report.corrections += 1
                 continue
             except ResultRejected as rejection:
                 problems = [f"{name}: {text}" for name, text in rejection.fields.items()]
                 messages.append({"role": "user", "content": _correction(problems or ["resultado recusado"])})
+                report.corrections += 1
                 continue
             report.level = result.level.value
             return report
