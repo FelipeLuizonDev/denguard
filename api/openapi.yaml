@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Denguard API
-  version: 0.9.0
+  version: 0.10.0
   description: |
     Contrato REST único consumido por web e Android (RNF07, RNF08). Cada tarefa adiciona suas rotas aqui.
 
@@ -11,6 +11,9 @@ info:
     **Autorização (RNF04).** O papel usado é sempre o do banco, lido a cada requisição; mudar o papel ou
     desativar a conta vale na hora, sem novo login. Sem token ou com token inválido: 401 `UNAUTHENTICATED`.
     Papel não permitido, ou recurso de outro cidadão: 403 `ACCESS_DENIED`.
+
+    Nas rotas `/api/public/**` o cabeçalho `Authorization` é ignorado: a resposta é a mesma com token
+    válido, vencido, inválido ou sem token.
 
     | Prefixo | Quem acessa |
     |---|---|
@@ -100,6 +103,71 @@ paths:
                 - id: 00000000-0000-0000-0000-000000000001
                   name: Americana
                   bounds: { latMin: -22.80, latMax: -22.67, lonMin: -47.40, lonMax: -47.24 }
+
+  /api/public/map:
+    get:
+      summary: Mapa público de denúncias
+      description: |
+        Público (RF04, RNF10). Só denúncias não finalizadas (`REGISTERED`, `UNDER_REVIEW`, `IN_PROGRESS`),
+        das mais recentes para as mais antigas (no empate de data, pelo identificador interno, que não sai na
+        resposta).
+
+        **Privacidade:** cada ponto traz só `publicId`, `region`, `latitude`, `longitude` e `status`. As
+        coordenadas são arredondadas no servidor para 3 casas decimais (cerca de 110 m; o meio arredonda para
+        longe do zero). Nunca saem nome, e-mail ou ID do autor, ID interno, descrição, foto, coordenadas
+        exatas, datas nem `version`.
+      operationId: getPublicMap
+      tags: [mapa]
+      security: []
+      parameters:
+        - name: page
+          in: query
+          description: Página, a partir de 0.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          description: Pontos por página. Fora de 1 a 100 responde 400, sem ajuste silencioso.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+      responses:
+        '200':
+          description: Página de pontos do mapa
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicMapPageResponse'
+              example:
+                items:
+                  - publicId: 9b2e4c1a-7d3f-4e8a-b1c2-5f6a7b8c9d0e
+                    region: { id: 00000000-0000-0000-0000-000000000001, name: Americana }
+                    latitude: -22.739
+                    longitude: -47.331
+                    status: UNDER_REVIEW
+                page: 0
+                size: 100
+                totalItems: 1
+                totalPages: 1
+        '400':
+          description: '`VALIDATION_FAILED` com `fields.page` e/ou `fields.size`, juntos.'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                status: 400
+                code: VALIDATION_FAILED
+                message: Há campos inválidos.
+                fields:
+                  page: deve ser um número inteiro maior ou igual a 0
+                  size: deve ser um número inteiro entre 1 e 100
+                requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /api/auth/register:
     post:
@@ -898,6 +966,50 @@ components:
           required: [responsibleId]
           properties:
             responsibleId: { type: string, format: uuid }
+
+    PublicMapPointResponse:
+      type: object
+      description: |
+        Ponto do mapa público (RNF10). Exatamente estes campos; nada que leve ao autor.
+      required: [publicId, region, latitude, longitude, status]
+      additionalProperties: false
+      properties:
+        publicId:
+          type: string
+          format: uuid
+          description: Identificador público da denúncia, sem relação com o identificador interno.
+        region:
+          type: object
+          required: [id, name]
+          additionalProperties: false
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        latitude:
+          type: number
+          format: double
+          description: Aproximada, com no máximo 3 casas decimais.
+        longitude:
+          type: number
+          format: double
+          description: Aproximada, com no máximo 3 casas decimais.
+        status:
+          type: string
+          enum: [REGISTERED, UNDER_REVIEW, IN_PROGRESS]
+
+    PublicMapPageResponse:
+      type: object
+      description: Página de pontos do mapa público.
+      required: [items, page, size, totalItems, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicMapPointResponse'
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1, maximum: 100 }
+        totalItems: { type: integer, format: int64, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
 
     ReportPageResponse:
       type: object

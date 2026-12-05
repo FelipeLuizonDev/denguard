@@ -2,6 +2,7 @@ package com.denguard.report.repository;
 
 import com.denguard.report.domain.Report;
 import com.denguard.report.domain.ReportStatus;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -26,6 +27,10 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
     /** Denúncias com um status, com a região (índice ix_reports_status_created). */
     @EntityGraph(attributePaths = "region")
     Page<Report> findByStatus(ReportStatus status, Pageable pageable);
+
+    /** Denúncias em qualquer um dos status, com a região (mapa público). */
+    @EntityGraph(attributePaths = "region")
+    Page<Report> findByStatusIn(Collection<ReportStatus> statuses, Pageable pageable);
 
     /** Todas as denúncias, com a região. */
     @EntityGraph(attributePaths = "region")
