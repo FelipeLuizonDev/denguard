@@ -209,7 +209,7 @@ def test_scn_rf09_28_logsCarryOutcomeButNoSecretsOrModelText(caplog):
     for secret in [KEY, LEASE, JUSTIFICATION, "raciocínio privado", "Você é o assistente", "current.total"]:
         assert secret not in logs, secret
     assert requests[-1].url.path.endswith("/result")
-    assert json.loads(requests[-1].content)["promptVersion"] == "v1"
+    assert json.loads(requests[-1].content)["promptVersion"] == "v2"
 
 
 def test_jsonLogFormatterWritesOneObjectPerLine():
