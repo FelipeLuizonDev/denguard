@@ -2,6 +2,7 @@ package com.denguard.report.domain;
 
 import com.denguard.region.domain.GeoPoint;
 import com.denguard.region.domain.Region;
+import com.denguard.user.domain.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -96,6 +97,14 @@ public class Report {
         report.createdAt = Objects.requireNonNull(now);
         report.updatedAt = now;
         return report;
+    }
+
+    /**
+     * Quem pode ler a denúncia e a foto (RNF04): o autor, como cidadão, e qualquer agente. Sem hierarquia de
+     * papéis: o administrador não herda o acesso do agente (T1.03).
+     */
+    public boolean isVisibleTo(UUID userId, Role role) {
+        return role == Role.AGENT || (role == Role.CITIZEN && authorId.equals(userId));
     }
 
     public UUID getId() {
