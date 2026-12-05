@@ -75,6 +75,55 @@ class DenguardPropertiesTest {
                 .run(context -> assertThat(context).hasFailed());
     }
 
+    @Test
+    void scn_rnf04_13_emptyBootstrapAgentIsDisabled() {
+        runner.withPropertyValues("denguard.jwt.secret=" + "s".repeat(32),
+                        "denguard.bootstrap.agent.email=", "denguard.bootstrap.agent.password=")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(DenguardProperties.class).bootstrap().agent().enabled()).isFalse();
+                });
+        runner.withPropertyValues("denguard.jwt.secret=" + "s".repeat(32)).run(context ->
+                assertThat(context.getBean(DenguardProperties.class).bootstrap().agent().enabled()).isFalse());
+    }
+
+    @Test
+    void scn_rnf04_15_invalidBootstrapAgentPreventsStartupWithoutLeakingValues() {
+        String secret = "denguard.jwt.secret=" + "s".repeat(32);
+        String email = "agente.secreto@exemplo.dev";
+        String password = "senha-do-agente-321";
+
+        runner.withPropertyValues(secret, "denguard.bootstrap.agent.email=" + email).run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(failureMessages(context.getStartupFailure()))
+                    .contains("denguard.bootstrap.agent.password").doesNotContain(email);
+        });
+        runner.withPropertyValues(secret, "denguard.bootstrap.agent.email=nao-e-email",
+                "denguard.bootstrap.agent.password=" + password).run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(failureMessages(context.getStartupFailure()))
+                            .contains("denguard.bootstrap.agent.email").doesNotContain("nao-e-email", password);
+                });
+        runner.withPropertyValues(secret, "denguard.bootstrap.agent.email=" + email,
+                "denguard.bootstrap.agent.password=curta1").run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(failureMessages(context.getStartupFailure()))
+                            .contains("denguard.bootstrap.agent.password").doesNotContain(email, "curta1");
+                });
+    }
+
+    @Test
+    void scn_rnf04_16_bootstrapAgentToStringHidesCredentials() {
+        runner.withPropertyValues("denguard.jwt.secret=" + "s".repeat(32),
+                        "denguard.bootstrap.agent.email=agente.secreto@exemplo.dev",
+                        "denguard.bootstrap.agent.password=senha-do-agente-321")
+                .run(context -> {
+                    var agent = context.getBean(DenguardProperties.class).bootstrap().agent();
+                    assertThat(agent.enabled()).isTrue();
+                    assertThat(agent.toString()).doesNotContain("agente.secreto", "senha-do-agente-321");
+                });
+    }
+
     /** Junta as mensagens de toda a cadeia de causas da falha de subida. */
     private static String failureMessages(Throwable failure) {
         List<String> messages = new ArrayList<>();

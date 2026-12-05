@@ -3,6 +3,7 @@ package com.denguard.config;
 import com.denguard.auth.service.TokenUserConverter;
 import com.denguard.shared.security.RestAccessDeniedHandler;
 import com.denguard.shared.security.RestAuthenticationEntryPoint;
+import com.denguard.user.domain.Role;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -37,6 +38,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/api/public/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        // Regras por prefixo (T1.03); as demais rotas declaram o papel com @PreAuthorize
+                        .requestMatchers("/api/agent/**").hasRole(Role.AGENT.name())
+                        .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
+                        // Só para o worker de IA, com credencial própria (T1.10); fechada a todo usuário
+                        .requestMatchers("/api/internal/**").denyAll()
                         .anyRequest().authenticated())
                 // JWT do ADR 0004; falhas de token usam o mesmo 401 e 403 em JSON
                 .oauth2ResourceServer(resourceServer -> resourceServer

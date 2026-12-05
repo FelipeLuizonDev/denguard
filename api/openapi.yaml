@@ -1,12 +1,24 @@
 openapi: 3.1.0
 info:
   title: Denguard API
-  version: 0.4.0
+  version: 0.4.1
   description: |
     Contrato REST único consumido por web e Android (RNF07, RNF08). Cada tarefa adiciona suas rotas aqui.
 
     Toda resposta traz o cabeçalho `X-Request-Id`. O cliente pode enviar o seu (1 a 64 caracteres
     `[A-Za-z0-9-]`); caso contrário, o servidor gera um UUID.
+
+    **Autorização (RNF04).** O papel usado é sempre o do banco, lido a cada requisição; mudar o papel ou
+    desativar a conta vale na hora, sem novo login. Sem token ou com token inválido: 401 `UNAUTHENTICATED`.
+    Papel não permitido, ou recurso de outro cidadão: 403 `ACCESS_DENIED`.
+
+    | Prefixo | Quem acessa |
+    |---|---|
+    | `/api/public/**`, `POST /api/auth/register`, `POST /api/auth/login` | qualquer pessoa |
+    | `/api/agent/**` | só `AGENT` |
+    | `/api/admin/**` | só `ADMIN` |
+    | `/api/internal/**` | nenhum usuário (reservado ao worker de IA) |
+    | demais rotas | autenticado, com o papel indicado em cada rota |
 servers:
   - url: http://localhost:8080
     description: Desenvolvimento local (os caminhos já incluem o prefixo /api)
