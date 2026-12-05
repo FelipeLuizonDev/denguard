@@ -14,6 +14,8 @@ import com.denguard.report.repository.ReportRepository;
 import com.denguard.shared.error.ApiException;
 import com.denguard.shared.error.ErrorCode;
 import com.denguard.shared.security.AuthenticatedUser;
+import com.denguard.shared.web.PageQuery;
+import com.denguard.shared.web.PageResponse;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
@@ -21,6 +23,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +44,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ReportService {
 
     private static final Logger log = LoggerFactory.getLogger(ReportService.class);
+
+    /** Mais recentes primeiro; o ID desempata, para a ordem não mudar entre páginas. */
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
     private final ReportRepository reportRepository;
     private final RegionService regionService;
@@ -88,6 +95,13 @@ public class ReportService {
         }
         log.info("Denúncia registrada: id={}, região={}, foto={}", report.getId(), region.getName(), photoKey);
         return ReportResponse.from(report);
+    }
+
+    /** Denúncias do próprio cidadão (RF08); o autor vem do token, nunca de parâmetro. */
+    @Transactional(readOnly = true)
+    public PageResponse<ReportResponse> listMine(UUID authorId, PageQuery query) {
+        return PageResponse.from(reportRepository.findByAuthorId(authorId,
+                PageRequest.of(query.page(), query.size(), NEWEST_FIRST)), ReportResponse::from);
     }
 
     /**

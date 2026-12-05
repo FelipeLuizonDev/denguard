@@ -5,6 +5,8 @@ import com.denguard.report.dto.ReportPhotoResponse;
 import com.denguard.report.dto.ReportResponse;
 import com.denguard.report.service.ReportService;
 import com.denguard.shared.security.AuthenticatedUser;
+import com.denguard.shared.web.PageQuery;
+import com.denguard.shared.web.PageResponse;
 import java.io.IOException;
 import java.net.URI;
 import java.util.UUID;
@@ -16,6 +18,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,6 +51,16 @@ public class ReportController {
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .path("/{id}").buildAndExpand(response.id()).toUri();
         return ResponseEntity.created(location).body(response);
+    }
+
+    /** Denúncias do próprio cidadão (RF08), paginadas, mais recentes primeiro. */
+    @GetMapping("/api/reports/mine")
+    @PreAuthorize("hasRole('CITIZEN')")
+    public PageResponse<ReportResponse> mine(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) String page,
+            @RequestParam(required = false) String size) {
+        return reportService.listMine(user.id(), PageQuery.parse(page, size));
     }
 
     /** Detalhe da denúncia (RF08): o autor ou um agente; dono conferido no service (RNF04). */
