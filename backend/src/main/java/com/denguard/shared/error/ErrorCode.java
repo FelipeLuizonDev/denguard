@@ -23,6 +23,8 @@ public enum ErrorCode {
     INVALID_PHOTO(HttpStatus.BAD_REQUEST),
     PHOTO_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
     REPORT_NOT_FOUND(HttpStatus.NOT_FOUND),
+    INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT),
+    VERSION_CONFLICT(HttpStatus.CONFLICT),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

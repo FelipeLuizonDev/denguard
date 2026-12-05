@@ -107,6 +107,29 @@ public class Report {
         return role == Role.AGENT || (role == Role.CITIZEN && authorId.equals(userId));
     }
 
+    /**
+     * Muda o status (RF07) e devolve a linha de histórico (RF15), a gravar na mesma transação. A {@code version}
+     * é incrementada pelo Hibernate no flush.
+     *
+     * @throws InvalidStatusTransitionException se o ADR 0003 não permitir a mudança
+     * @throws IllegalArgumentException se a observação for inválida
+     */
+    public StatusHistory changeStatus(ReportStatus target, String note, UUID responsibleId, Instant now) {
+        if (StatusNote.violation(note).isPresent()) {
+            throw new IllegalArgumentException("Observação inválida");
+        }
+        Objects.requireNonNull(responsibleId);
+        Objects.requireNonNull(now);
+        if (!status.canTransitionTo(target)) {
+            throw new InvalidStatusTransitionException(status, target);
+        }
+        StatusHistory history = StatusHistory.record(id, status, target, responsibleId,
+                StatusNote.normalize(note), now);
+        status = target;
+        updatedAt = now;
+        return history;
+    }
+
     public UUID getId() {
         return id;
     }
