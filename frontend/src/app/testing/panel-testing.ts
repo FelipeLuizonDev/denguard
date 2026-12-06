@@ -1,5 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
@@ -26,7 +27,7 @@ export interface PanelTest {
 }
 
 /** Sobe as rotas do app com uma sessão de agente válida por uma hora. */
-export async function startPanel(role: string | null = 'AGENT'): Promise<PanelTest> {
+export async function startPanel(role: string | null = 'AGENT', providers: Provider[] = []): Promise<PanelTest> {
   sessionStorage.clear();
   if (role) {
     sessionStorage.setItem(
@@ -45,6 +46,7 @@ export async function startPanel(role: string | null = 'AGENT'): Promise<PanelTe
       provideHttpClient(withInterceptors([authInterceptor])),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: API },
+      ...providers,
     ],
   });
   const harness = await RouterTestingHarness.create();

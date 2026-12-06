@@ -1,0 +1,73 @@
+<h1 tabindex="-1">Nova análise</h1>
+
+<p class="intro">
+  A análise estima um nível de atenção para a região a partir das denúncias registradas na janela escolhida. Ela roda
+  em segundo plano e pode levar alguns minutos.
+</p>
+
+@if (loadProblem(); as error) {
+  <div role="alert" aria-atomic="true">
+    <div class="problem">
+      <p>{{ error.message }}</p>
+      @if (error.kind === 'server' && error.requestId) {
+        <p class="support">Código para suporte: {{ error.requestId }}</p>
+      }
+    </div>
+  </div>
+} @else if (regions(); as list) {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div role="alert" aria-atomic="true">
+      @if (problem(); as error) {
+        <div class="problem">
+          <p>{{ error.message }}</p>
+          @if (error.kind === 'server' && error.requestId) {
+            <p class="support">Código para suporte: {{ error.requestId }}</p>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="field">
+      <label for="region">Região</label>
+      <select
+        id="region"
+        formControlName="regionId"
+        [attr.aria-invalid]="fieldError('regionId') ? 'true' : null"
+        [attr.aria-describedby]="fieldError('regionId') ? 'region-error' : null"
+      >
+        <option value="">Escolha a região</option>
+        @for (region of list; track region.id) {
+          <option [value]="region.id">{{ region.name }}</option>
+        }
+      </select>
+      @if (fieldError('regionId'); as error) {
+        <p id="region-error" class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <fieldset [attr.aria-describedby]="fieldError('windowDays') ? 'window-error' : null">
+      <legend>Janela</legend>
+      @for (days of windows; track days) {
+        <div class="option">
+          <input
+            type="radio"
+            name="windowDays"
+            formControlName="windowDays"
+            [id]="'window-' + days"
+            [value]="days"
+            [attr.value]="days"
+            [attr.aria-invalid]="fieldError('windowDays') ? 'true' : null"
+          />
+          <label [for]="'window-' + days">Últimos {{ days }} dias</label>
+        </div>
+      }
+      @if (fieldError('windowDays'); as error) {
+        <p id="window-error" class="field-error">{{ error }}</p>
+      }
+    </fieldset>
+
+    <button type="submit" class="primary" [disabled]="pending()">{{ pending() ? 'Pedindo…' : 'Pedir análise' }}</button>
+  </form>
+} @else {
+  <p class="loading" aria-live="polite">Carregando regiões…</p>
+}

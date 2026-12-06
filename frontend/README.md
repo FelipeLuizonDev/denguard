@@ -31,15 +31,28 @@ O endereço da API fica em `src/environments/`:
 
 O endereço não é segredo, mas a origem do painel precisa estar em `CORS_ORIGINS` do backend. O padrão já libera `http://localhost:4200`.
 
+Os mesmos arquivos definem o servidor das imagens de fundo do mapa:
+
+| Chave | Valor no protótipo | Regra |
+|---|---|---|
+| `mapTileUrl` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | servidor de mapas padrão do OpenStreetMap; trocar por um provedor com contrato antes de uso real |
+| `mapAttribution` | `© OpenStreetMap contributors` | aparece sempre no canto do mapa |
+
+O servidor de mapas nunca recebe o token nem dados do agente: só os pedidos das imagens. Ele vê o IP do navegador e a área do mapa aberta. Sem acesso a ele, regiões, pontos e tabela continuam funcionando sobre fundo neutro.
+
 ## Organização
 
 ```
 src/app/core/api/        leitura do erro padrão da API e endereço base
 src/app/core/auth/       sessão, AuthService, interceptor e guards
 src/app/core/reports/    status e rótulos, transições permitidas, nota, filtro da fila e ReportApi
+src/app/core/map/        regiões e pontos do mapa público (PublicMapApi), contagens e servidor de mapas
+src/app/core/analysis/   AnalysisApi, rótulos, formato dos indicadores e acompanhamento do job
 src/app/features/login/  tela de login
 src/app/features/panel/  casca do painel
 src/app/features/reports/ fila, detalhe, foto, mudança de status e histórico
+src/app/features/map/    mapa (MapView, o único componente que usa o Leaflet) e tabela por região
+src/app/features/analysis/ pedido, acompanhamento e resultado da análise de região
 src/app/shared/          página não encontrada e formatação de data
 src/app/testing/         apoio dos testes (sessão de agente, dados fictícios)
 ```
@@ -64,6 +77,16 @@ src/app/testing/         apoio dos testes (sessão de agente, dados fictícios)
 - O formulário só oferece as mudanças permitidas pela máquina de status. A observação é obrigatória (até 500 caracteres) e **é lida pelo cidadão**.
 - Se outra pessoa mudou a denúncia antes (409), a tela recarrega os dados e mantém a observação digitada.
 - "Não procedente" pede confirmação, porque encerra a denúncia.
+
+## Mapa e análise de região
+
+- O mapa (`/panel/map`) mostra as regiões e as denúncias em aberto, com os mesmos dados do mapa público: ponto aproximado (3 casas), região e status. Sem descrição, foto, autor ou data.
+- O painel busca até 10 páginas de 100 pontos. Se houver mais, avisa quantos mostra.
+- A tabela "Denúncias em aberto por região" é a alternativa ao mapa para teclado e leitor de tela: tudo o que o mapa mostra está nela ou na legenda.
+- O Leaflet (1.9.4) e o CSS dele só são baixados ao abrir o mapa.
+- O pedido de análise (`/panel/analyses/new`) escolhe a região e a janela (7, 14 ou 30 dias). A análise roda no worker de IA, fora do painel.
+- O acompanhamento (`/panel/analyses/:id`) consulta o job a cada 3 segundos, um pedido por vez, até `COMPLETED` ou `FAILED`. Para ao sair da tela, depois de 10 minutos ou depois de 3 falhas seguidas de rede; os botões "Atualizar" e "Tentar de novo" voltam a acompanhar.
+- O resultado é uma classificação experimental baseada nas denúncias. Ele não é previsão epidemiológica e não tem porcentagem de confiança.
 
 ## Guia de telas
 
@@ -97,7 +120,15 @@ Roteiro para conferir cada tela à mão. Ele cresce a cada tarefa do painel.
    AGENT_EMAIL=agente@denguard.example AGENT_PASSWORD=agente-dev-123 ./mvnw spring-boot:run
    ```
 
-3. Em um terceiro terminal, suba o painel:
+3. Para as telas de análise, suba também o worker de IA, com o Ollama e o modelo `qwen3:4b-instruct` (veja o README de `ai-agent`). A API precisa da mesma `WORKER_KEY` do worker, com 32 caracteres ou mais: acrescente `$env:WORKER_KEY = "chave-do-worker-de-desenvolvimento-32-ou-mais"` antes do `spring-boot:run`. Sem o worker, as análises ficam "Na fila".
+
+   ```powershell
+   cd ai-agent
+   $env:WORKER_KEY = "chave-do-worker-de-desenvolvimento-32-ou-mais"
+   .\.venv\Scripts\python.exe -m denguard_agent
+   ```
+
+4. Em mais um terminal, suba o painel:
 
    ```sh
    cd frontend
@@ -105,7 +136,7 @@ Roteiro para conferir cada tela à mão. Ele cresce a cada tarefa do painel.
    npm start
    ```
 
-4. Abra `http://localhost:4200`.
+5. Abra `http://localhost:4200`.
 
 ### 2. Telas e o que conferir
 
@@ -175,8 +206,28 @@ Atalho para a sessão expirada, sem esperar 30 minutos:
 2. Em Aplicativo (ou Armazenamento), abra Armazenamento da sessão e edite `denguard.session`: troque `expiresAt` por uma data passada, como `2020-01-01T00:00:00Z`.
 3. Recarregue a página. A sessão vencida é descartada e a tela volta ao login, sem mensagem.
 
+### Telas de mapa e análise
+
+Crie denúncias em pelo menos duas regiões e deixe outra sem nenhuma. As regiões de desenvolvimento são quatro quadrantes de Americana, divididos na latitude -22,735 e na longitude -47,32: por exemplo, -22,739 / -47,331 cai em Americana Sudoeste e -22,72 / -47,34 em Americana Noroeste.
+
+| Tela | Endereço | Como chegar | O que conferir |
+|---|---|---|---|
+| Navegação | qualquer tela do painel | Entre como agente | "Denúncias", "Mapa" e "Análise de região" abaixo do cabeçalho; o item da tela atual fica destacado |
+| Mapa | `/panel/map` | Clique em "Mapa" | Os quatro retângulos das regiões enquadrados; um círculo por denúncia em aberto, com cor por status; legenda com os nomes dos status; "N denúncias em aberto no mapa."; atribuição do OpenStreetMap no canto |
+| Balões | `/panel/map` | Clique num ponto e num retângulo | Ponto: "Status: …" e "Região: …", sem descrição nem foto; retângulo: "Região: …" |
+| Tabela por região | `/panel/map` | Role abaixo do mapa | Uma linha por região com total e contagem por status; regiões sem denúncia com zeros |
+| Escolher região | `/panel/map` | Clique num retângulo ou em "Escolher" na tabela | O retângulo fica destacado; "Região escolhida: …" com o link "Analisar esta região" |
+| Pedido | `/panel/analyses/new?regionId=…` | Clique em "Analisar esta região" | A região vem escolhida e a janela em 30 dias; sem região, "Escolha a região." e nenhuma chamada à API |
+| Acompanhamento | `/panel/analyses/<id>` | Clique em "Pedir análise" | O aviso fixo sobre a classificação experimental; "Na fila.", depois "Em execução, tentativa N."; F5 retoma o acompanhamento |
+| Resultado | `/panel/analyses/<id>` | Espere o worker terminar (na CPU, alguns minutos) | "Nível de atenção estimado: …"; justificativa; tabela de evidências; limitações; recomendações; procedência (região, janela, data, modelo e versão do prompt); "Dados usados na análise" ao abrir; link "Pedir nova análise desta região" |
+| Região sem denúncias | `/panel/analyses/<id>` | Peça a análise de uma região vazia | "Nível de atenção estimado: Dados insuficientes", em cor neutra |
+| Pedido repetido | `/panel/analyses/<id>` | Peça de novo a mesma região e janela enquanto a primeira ainda não terminou | "Já havia uma análise desta região e janela em andamento; acompanhe-a abaixo." |
+| Worker parado | `/panel/analyses/<id>` | Pare o worker (Ctrl+C) e peça uma análise | Fica "Na fila."; depois de 10 minutos, "A análise ainda não terminou…" com o botão "Atualizar" |
+| Falha | `/panel/analyses/<id>` | Pare o Ollama e peça uma análise; o worker tenta 3 vezes | "A análise não pôde ser concluída.", o motivo ("Modelo indisponível") e "Pedir de novo" |
+| Não encontrada | `/panel/analyses/00000000-0000-0000-0000-000000000000` | Digite na barra | "Análise não encontrada." com o link para pedir uma nova |
+
 ### 3. Tamanhos de tela
 
-Nas ferramentas do navegador, use o modo de dispositivo com as larguras 360, 768 e 1366 px. Em todas, o login, a fila e o detalhe aparecem sem rolagem horizontal. Em 360 px, cada linha da fila vira um cartão; até 768 px, o detalhe fica em uma coluna.
+Nas ferramentas do navegador, use o modo de dispositivo com as larguras 360, 768 e 1366 px. Em todas, o login, a fila, o detalhe, o mapa e as telas de análise aparecem sem rolagem horizontal. Em 360 px, cada linha da fila e da tabela por região vira um cartão; até 768 px, o detalhe fica em uma coluna. O mapa ocupa a largura da tela, com pelo menos 20rem de altura.
 
 Com a tecla Tab, o foco deve ficar sempre visível: um contorno azul. No painel, o primeiro Tab mostra o link "Pular para o conteúdo".
