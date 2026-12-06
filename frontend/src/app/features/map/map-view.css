@@ -1,0 +1,24 @@
+/* Estilos do Leaflet só nesta tela (o componente é carregado sob demanda). */
+@import 'leaflet/dist/leaflet.css';
+
+app-map-view {
+  display: block;
+}
+
+.map-canvas {
+  width: 100%;
+  min-height: 20rem;
+  height: 60vh;
+  max-height: 36rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #e9eeec;
+}
+
+.map-canvas .leaflet-popup-content p {
+  margin: 0;
+}
+
+.map-canvas path.region-shape.selected {
+  stroke-dasharray: 6 4;
+}

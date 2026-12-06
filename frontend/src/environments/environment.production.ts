@@ -4,4 +4,7 @@
  */
 export const environment = {
   apiBaseUrl: 'https://api.denguard.example',
+  /** Servidor de mapas do protótipo (ADR 0009); trocar por provedor com contrato antes de uso real. */
+  mapTileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  mapAttribution: '© OpenStreetMap contributors',
 };

@@ -4,7 +4,7 @@ Plataforma de apoio à prevenção da dengue: cidadão registra denúncias (Andr
 
 Projeto Integrador da FATEC Americana (Análise e Desenvolvimento de Sistemas, AMS/IBM).
 
-**Situação atual:** backend da fase 1 (cadastro, login, denúncias, atendimento, mapa público, análises de IA e conteúdo de prevenção), worker de IA e o painel web do agente (login, fila de denúncias, detalhe com foto, mudança de status e histórico). Mapa e análise no painel, prevenção e app Android em andamento.
+**Situação atual:** backend da fase 1 (cadastro, login, denúncias, atendimento, mapa público, análises de IA e conteúdo de prevenção), worker de IA e o painel web do agente (login, fila de denúncias, detalhe com foto, mudança de status e histórico, mapa das denúncias em aberto e análise de região com IA). Prevenção e app Android em andamento.
 
 ## Estrutura
 
