@@ -68,6 +68,11 @@
     display: block;
   }
 
+  .queue caption {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+  }
+
   .queue thead {
     position: absolute;
     width: 1px;
