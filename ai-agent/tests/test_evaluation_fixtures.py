@@ -169,3 +169,21 @@ def test_scn_rf09_31_rubricMatchesEveryFixture():
 ])
 def test_scn_rf09_31_rubricRespectsEveryThreshold(indicators, level):
     assert expected_level(indicators) == level
+
+
+# SCN-RF09-49 ------------------------------------------------------------------------------------------------
+
+NO_PREVIOUS = {"current__total": 14, "current__dismissed": 1, "current__dismissedShare": 0.5, "previous__total": 0,
+               "change__absolute": 14, "open__now": 12, "open__oldestDays": 0}
+
+
+@pytest.mark.parametrize(("indicators", "level"), [
+    # Caso real de 06/12/2026: sem change.percent, nenhuma condição de HIGH vale; o passo 3 dá MODERATE.
+    (values(**NO_PREVIOUS), AttentionLevel.MODERATE),
+    # A falta de change.percent não bloqueia outra condição de HIGH.
+    (values(**{**NO_PREVIOUS, "open__oldestDays": 14}), AttentionLevel.HIGH),
+    # Poucas denúncias e janela anterior vazia: MODERATE só pelo aumento absoluto.
+    (values(current__total=3, previous__total=0, change__absolute=3), AttentionLevel.MODERATE),
+])
+def test_scn_rf09_49_missingChangePercentNeverRaisesTheLevel(indicators, level):
+    assert expected_level(indicators) == level
