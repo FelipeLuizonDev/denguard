@@ -116,7 +116,7 @@ Roteiro para conferir cada tela à mão. Ele cresce a cada tarefa do painel.
 Para cadastrar um cidadão de teste com dados fictícios (PowerShell):
 
 ```powershell
-$body = @{ name = "Cidadã Teste"; email = "cidada@denguard.example"; password = "cidada-dev-123"; purposeTermAccepted = $true; termVersion = "2026-12-v1" } | ConvertTo-Json
+$body = @{ name = "Cidada Teste"; email = "cidada@denguard.example"; password = "cidada-dev-123"; purposeTermAccepted = $true; termVersion = "2026-12-v1" } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/register -ContentType "application/json" -Body $body
 ```
 
