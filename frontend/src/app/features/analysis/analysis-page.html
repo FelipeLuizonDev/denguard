@@ -26,10 +26,10 @@
     <div class="stopped">
       @if (reason === 'timeout') {
         <p>A análise ainda não terminou. O serviço de análise pode estar parado. Atualize a página para voltar a acompanhar.</p>
-        <button type="button" class="secondary" (click)="restart()">Atualizar</button>
+        <button type="button" class="ghost" (click)="restart()">Atualizar</button>
       } @else {
         <p>O acompanhamento parou depois de falhas seguidas ao consultar a análise.</p>
-        <button type="button" class="secondary" (click)="restart()">Tentar de novo</button>
+        <button type="button" class="ghost" (click)="restart()">Tentar de novo</button>
       }
     </div>
   }
