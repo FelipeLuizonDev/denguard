@@ -16,6 +16,7 @@ EXPECTED = {
     "pending-backlog": AttentionLevel.HIGH,
     "mostly-dismissed": AttentionLevel.LOW,
     "stable": AttentionLevel.MODERATE,
+    "no-previous": AttentionLevel.MODERATE,
 }
 
 
@@ -45,7 +46,7 @@ def values(**indicators) -> dict[str, Decimal]:
 # SCN-RF09-30 ------------------------------------------------------------------------------------------------
 
 
-def test_scn_rf09_30_allSevenSituationsLoadWithTheirExpectedLevel():
+def test_scn_rf09_30_allSituationsLoadWithTheirExpectedLevel():
     fixtures = load_fixtures()
 
     assert [fixture.id for fixture in fixtures] == list(FIXTURE_IDS)
@@ -108,6 +109,23 @@ def test_scn_rf09_30_invalidMetadataIsRejected(field, value):
 
     with pytest.raises(FixtureError):
         parse_fixture(data)
+
+
+# SCN-RF09-48 ------------------------------------------------------------------------------------------------
+
+
+def test_scn_rf09_48_noPreviousWindowFixtureIsCoherentAndExpectsModerate():
+    [fixture] = load_fixtures(["no-previous"])
+
+    assert FIXTURE_IDS[-2:] == ("stable", "no-previous")
+    assert fixture.expected_level == AttentionLevel.MODERATE
+    assert fixture.indicators["previous.total"] == Decimal("0")
+    assert "change.percent" not in fixture.indicators
+    assert fixture.indicators["change.absolute"] == Decimal("14")
+    assert fixture.indicators["current.dismissedShare"] == Decimal("0.50")
+    assert fixture.indicators["current.dismissed"] == Decimal("1")
+    assert fixture.indicators["open.now"] == Decimal("12")
+    assert fixture.indicators["open.oldestDays"] == Decimal("0")
 
 
 # SCN-RF09-31 ------------------------------------------------------------------------------------------------
