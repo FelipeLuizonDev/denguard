@@ -8,7 +8,7 @@ from denguard_agent.agent.prompt import PROMPT_VERSION, load_prompt, prompt_hash
 from denguard_agent.agent.tools import TOOLS, ToolCallError, resolve_tool, tool_definitions
 from denguard_agent.evaluation.fixtures import load_fixtures
 
-# Hashes dos textos publicados. Mudar o prompt exige um arquivo novo (v3), nunca editar um existente.
+# Hashes dos textos publicados. Mudar o prompt exige um arquivo novo (v6), nunca editar um existente.
 V1_SHA256 = "44f6c852ae25f219fab6612a76e834d6595ae4a476c46fd443067330655df00e"
 V2_SHA256 = "76e852d2f25bc2ff69ec0ac85cdad2e60bfaa5746fd4cbd3f19adc632b9e00b9"
 V3_SHA256 = "d12a57376254420e71d7b59b40e30bf86c5d05fbe0f978a02a2e4d3405ec9197"
@@ -16,9 +16,9 @@ V4_SHA256 = "7aa3f895a8034a51d7e5c56a6f50990592820f3970d9fc0793600a856699c995"
 V5_SHA256 = "8a2589a5578d28f053d8938aceec4bb5a2395ebe2c43231b5da634fe9dd07c81"
 
 
-def test_scn_rf09_37_workerUsesV3ByDefault():
-    # v3: mesma rubrica do v2, em passos, com a justificativa antes do nível (iteração da T1.12, P5).
-    assert PROMPT_VERSION == "v3"
+def test_scn_rf09_51_workerUsesV5ByDefault():
+    # v5: rubrica do v3 com o indicador ausente explícito e exemplos dos dois ramos do passo 5 (T1.12a).
+    assert PROMPT_VERSION == "v5"
 
 
 def test_scn_rf09_26_v1IsImmutable():
