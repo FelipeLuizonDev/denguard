@@ -69,6 +69,24 @@ O agente pede uma análise de região em `POST /api/analyses` e recebe 202 com o
 
 No perfil padrão, a área de desenvolvimento "Americana" é dividida em quatro regiões fictícias (Sudoeste, Noroeste, Nordeste e Sudeste), só para testar comparações; os limites reais continuam pendentes.
 
+### Conteúdo de prevenção
+
+Os artigos de prevenção (`GET /api/public/prevention` e `GET /api/public/prevention/{slug}`) vêm de um pacote JSON versionado com o código, em `backend/src/main/resources/prevention/<versão>.json`. Não há banco nem editor: o conteúdo só muda com uma nova versão da aplicação, e as respostas podem ficar uma hora em cache.
+
+- O texto é puro, organizado em seções com título, parágrafos e itens. Nenhum campo aceita `<` ou `>`.
+- Cada artigo de saúde cita ao menos uma fonte oficial em `https` (`gov.br`, `paho.org` ou `who.int`). Um artigo sobre o próprio sistema pode citar a equipe do projeto, sem URL.
+- O campo interno `category` (`HEALTH` ou `PLATFORM`) decide essa regra e não aparece na API.
+- O pacote é conferido na subida: se o arquivo não existir, se o JSON for inválido ou se alguma regra falhar, a API não sobe, e a mensagem lista todos os problemas. As regras também cobrem datas futuras, limites de tamanho e `slug` repetido.
+
+Para publicar uma nova versão:
+
+1. Copie o pacote vigente para um arquivo com o novo nome, por exemplo `2027-03-v1.json`.
+2. Ajuste `contentVersion` para o mesmo nome.
+3. Revise o texto, as fontes e as datas `accessedAt` e `reviewedAt`.
+4. Aponte `denguard.prevention.content-version` (ou `DENGUARD_PREVENTION_CONTENT_VERSION`) para o novo nome.
+
+Mantenha os arquivos anteriores, para poder voltar de versão.
+
 ### Migrations
 
 - `backend/src/main/resources/db/migration`: schema, aplicado em todos os ambientes.
