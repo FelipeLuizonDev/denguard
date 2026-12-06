@@ -120,3 +120,91 @@ button.secondary {
   background: transparent;
   color: var(--color-on-primary);
 }
+
+/* Componentes do painel compartilhados pelas telas de atendimento (T1.15). */
+
+select,
+textarea {
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  min-height: 2.75rem;
+}
+
+textarea[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+button.ghost {
+  border: 1px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.problem {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.problem p {
+  margin: 0;
+}
+
+.problem .support {
+  margin-top: var(--space-1);
+  font-size: 0.875rem;
+}
+
+.confirmation {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-info-bg);
+}
+
+/* O status vai sempre em texto; a cor só reforça (RNF12). */
+.status {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status[data-status='REGISTERED'] {
+  background: #fff4d6;
+  border-color: #b38600;
+}
+
+.status[data-status='UNDER_REVIEW'],
+.status[data-status='IN_PROGRESS'] {
+  background: var(--color-info-bg);
+  border-color: var(--color-focus);
+}
+
+.status[data-status='RESOLVED'] {
+  background: #e3f4ec;
+  border-color: var(--color-primary);
+}
+
+.status[data-status='DISMISSED'] {
+  background: #eceff1;
+  border-color: var(--color-muted);
+}

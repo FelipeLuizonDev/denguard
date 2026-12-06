@@ -1,0 +1,72 @@
+<h1>Denúncias</h1>
+
+<div class="toolbar">
+  <div class="field">
+    <label for="status-filter">Status</label>
+    <select id="status-filter" (change)="filter($event)">
+      <option value="" [selected]="query().status === null">Todos</option>
+      @for (status of statuses; track status) {
+        <option [value]="status" [selected]="query().status === status">{{ labels[status] }}</option>
+      }
+    </select>
+  </div>
+  <p class="live" aria-live="polite">{{ liveMessage() }}</p>
+</div>
+
+<div role="alert" aria-atomic="true">
+  @if (problem(); as error) {
+    <div class="problem">
+      <p>{{ error.message }}</p>
+      @if (error.kind === 'server' && error.requestId) {
+        <p class="support">Código para suporte: {{ error.requestId }}</p>
+      }
+    </div>
+  }
+</div>
+
+@if (!loading() && result(); as page) {
+  @if (page.items.length === 0) {
+    <p class="empty">{{ query().status ? 'Nenhuma denúncia com este status.' : 'Nenhuma denúncia registrada.' }}</p>
+  } @else {
+    <table class="queue">
+      <caption>
+        Fila de denúncias, das mais antigas para as mais novas
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Registrada em</th>
+          <th scope="col">Região</th>
+          <th scope="col">Status</th>
+          <th scope="col">Descrição</th>
+          <th scope="col"><span class="visually-hidden">Ação</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (report of page.items; track report.id) {
+          <tr>
+            <td data-label="Registrada em">{{ formatDateTime(report.createdAt) }}</td>
+            <td data-label="Região">{{ report.region.name }}</td>
+            <td data-label="Status"><span class="status" [attr.data-status]="report.status">{{ labels[report.status] }}</span></td>
+            <td data-label="Descrição" class="description">{{ excerpt(report.description) }}</td>
+            <td>
+              <a
+                [routerLink]="['/panel/reports', report.id]"
+                [queryParams]="backParams()"
+                [attr.aria-label]="'Abrir denúncia de ' + formatDateTime(report.createdAt)"
+                >Abrir</a
+              >
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (page.totalPages > 0) {
+    <nav class="pagination" aria-label="Paginação">
+      <button type="button" class="ghost" (click)="previous()" [disabled]="query().page === 0">Anterior</button>
+      <span>Página {{ query().page + 1 }} de {{ page.totalPages }}</span>
+      <button type="button" class="ghost" (click)="next()" [disabled]="query().page + 1 >= page.totalPages">Próxima</button>
+    </nav>
+  }
+}

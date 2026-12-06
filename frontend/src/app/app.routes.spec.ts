@@ -16,7 +16,7 @@ async function start(role: string | null) {
   if (role) {
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ token: 'token-1', expiresAt: '2999-01-01T00:00:00Z', role, email: 'agente@example.com' }),
+      JSON.stringify({ token: 'token-1', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), role, email: 'agente@example.com' }),
     );
   }
   TestBed.configureTestingModule({
@@ -34,6 +34,9 @@ async function start(role: string | null) {
 describe('routes', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
+  const QUEUE = `${API}/api/agent/reports?page=0&size=20`;
+  const emptyQueue = { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 };
+
   it('scn_rf02_18_rootGoesToLoginWithoutSession', async () => {
     const { harness, router, title } = await start(null);
 
@@ -47,8 +50,9 @@ describe('routes', () => {
     const { harness, router } = await start('AGENT');
 
     await harness.navigateByUrl('/');
+    TestBed.inject(HttpTestingController).expectOne(QUEUE).flush(emptyQueue);
 
-    expect(router.url).toBe('/panel');
+    expect(router.url).toBe('/panel/reports');
   });
 
   it('scn_rf02_18_panelWithoutSessionGoesToLoginWithReturnUrl', async () => {
@@ -56,19 +60,20 @@ describe('routes', () => {
 
     await harness.navigateByUrl('/panel');
 
-    expect(router.url).toBe('/login?returnUrl=%2Fpanel');
+    expect(router.url).toBe('/login?returnUrl=%2Fpanel%2Freports');
   });
 
   it('scn_rf02_9_agentSeesThePanelShell', async () => {
     const { harness, router, title } = await start('AGENT');
 
     await harness.navigateByUrl('/panel');
-    const el = harness.routeNativeElement as HTMLElement;
+    TestBed.inject(HttpTestingController).expectOne(QUEUE).flush(emptyQueue);
+    await harness.fixture.whenStable();
     const page = harness.fixture.nativeElement as HTMLElement;
 
-    expect(router.url).toBe('/panel');
-    expect(title.getTitle()).toBe('Painel | Denguard');
-    expect(el.textContent).toContain('As denúncias aparecem aqui na próxima etapa.');
+    expect(router.url).toBe('/panel/reports');
+    expect(title.getTitle()).toBe('Denúncias | Denguard');
+    expect(page.querySelector('h1')?.textContent).toContain('Denúncias');
     expect(page.textContent).toContain('agente@example.com');
     expect(page.querySelector('button')?.textContent?.trim()).toBe('Sair');
   });
@@ -86,8 +91,9 @@ describe('routes', () => {
     const { harness, router } = await start('AGENT');
 
     await harness.navigateByUrl('/login');
+    TestBed.inject(HttpTestingController).expectOne(QUEUE).flush(emptyQueue);
 
-    expect(router.url).toBe('/panel');
+    expect(router.url).toBe('/panel/reports');
   });
 
   it('scn_rf02_18_unknownPathShowsNotFound', async () => {
@@ -102,8 +108,10 @@ describe('routes', () => {
   it('scn_rf02_17_logoutFromTheShellCallsTheApi', async () => {
     const { harness, router } = await start('AGENT');
     await harness.navigateByUrl('/panel');
+    TestBed.inject(HttpTestingController).expectOne(QUEUE).flush(emptyQueue);
+    await harness.fixture.whenStable();
 
-    (harness.fixture.nativeElement as HTMLElement).querySelector('button')?.click();
+    (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('header button')?.click();
     TestBed.inject(HttpTestingController).expectOne(`${API}/api/auth/logout`).flush(null, { status: 204, statusText: 'No Content' });
     await harness.fixture.whenStable();
 

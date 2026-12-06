@@ -3,8 +3,9 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { AuthService } from './core/auth/auth.service';
 import { LoginPage } from './features/login/login-page';
-import { PanelHome } from './features/panel/panel-home';
 import { PanelShell } from './features/panel/panel-shell';
+import { ReportDetailPage } from './features/reports/report-detail-page';
+import { ReportListPage } from './features/reports/report-list-page';
 import { NotFoundPage } from './shared/not-found-page';
 
 export const routes: Routes = [
@@ -18,7 +19,11 @@ export const routes: Routes = [
     path: 'panel',
     canActivate: [authGuard, roleGuard('AGENT')],
     component: PanelShell,
-    children: [{ path: '', title: 'Painel | Denguard', component: PanelHome }],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'reports' },
+      { path: 'reports', title: 'Denúncias | Denguard', component: ReportListPage },
+      { path: 'reports/:id', title: 'Denúncia | Denguard', component: ReportDetailPage },
+    ],
   },
   { path: '**', title: 'Página não encontrada | Denguard', component: NotFoundPage },
 ];

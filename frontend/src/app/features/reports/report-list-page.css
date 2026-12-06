@@ -1,0 +1,98 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.toolbar .field {
+  margin-bottom: 0;
+  min-width: 14rem;
+}
+
+.live {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.empty {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.queue {
+  width: 100%;
+  margin-top: var(--space-4);
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.queue caption {
+  text-align: left;
+  padding: var(--space-2) 0;
+  color: var(--color-muted);
+}
+
+.queue th,
+.queue td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.description {
+  overflow-wrap: anywhere;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* Em telas estreitas, cada linha vira um cartão com o nome da coluna ao lado do valor (RNF05). */
+@media (max-width: 40rem) {
+  .queue,
+  .queue tbody,
+  .queue tr,
+  .queue td {
+    display: block;
+  }
+
+  .queue caption {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .queue thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .queue tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .queue td {
+    border-bottom: none;
+    padding: var(--space-1) var(--space-3);
+  }
+
+  .queue td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+  }
+}
