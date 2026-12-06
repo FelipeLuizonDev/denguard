@@ -14,7 +14,8 @@ from pathlib import Path
 
 from denguard_agent.domain.result import AttentionLevel
 
-FIXTURE_IDS = ("no-data", "few-reports", "growth", "decline", "pending-backlog", "mostly-dismissed", "stable")
+FIXTURE_IDS = ("no-data", "few-reports", "growth", "decline", "pending-backlog", "mostly-dismissed", "stable",
+               "no-previous")
 WINDOWS = frozenset({7, 14, 30})
 
 STATUSES = ("current.registered", "current.underReview", "current.inProgress", "current.resolved",

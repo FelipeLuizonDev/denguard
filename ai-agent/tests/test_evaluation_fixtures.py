@@ -16,6 +16,7 @@ EXPECTED = {
     "pending-backlog": AttentionLevel.HIGH,
     "mostly-dismissed": AttentionLevel.LOW,
     "stable": AttentionLevel.MODERATE,
+    "no-previous": AttentionLevel.MODERATE,
 }
 
 
@@ -45,7 +46,7 @@ def values(**indicators) -> dict[str, Decimal]:
 # SCN-RF09-30 ------------------------------------------------------------------------------------------------
 
 
-def test_scn_rf09_30_allSevenSituationsLoadWithTheirExpectedLevel():
+def test_scn_rf09_30_allSituationsLoadWithTheirExpectedLevel():
     fixtures = load_fixtures()
 
     assert [fixture.id for fixture in fixtures] == list(FIXTURE_IDS)
@@ -110,6 +111,23 @@ def test_scn_rf09_30_invalidMetadataIsRejected(field, value):
         parse_fixture(data)
 
 
+# SCN-RF09-48 ------------------------------------------------------------------------------------------------
+
+
+def test_scn_rf09_48_noPreviousWindowFixtureIsCoherentAndExpectsModerate():
+    [fixture] = load_fixtures(["no-previous"])
+
+    assert FIXTURE_IDS[-2:] == ("stable", "no-previous")
+    assert fixture.expected_level == AttentionLevel.MODERATE
+    assert fixture.indicators["previous.total"] == Decimal("0")
+    assert "change.percent" not in fixture.indicators
+    assert fixture.indicators["change.absolute"] == Decimal("14")
+    assert fixture.indicators["current.dismissedShare"] == Decimal("0.50")
+    assert fixture.indicators["current.dismissed"] == Decimal("1")
+    assert fixture.indicators["open.now"] == Decimal("12")
+    assert fixture.indicators["open.oldestDays"] == Decimal("0")
+
+
 # SCN-RF09-31 ------------------------------------------------------------------------------------------------
 
 
@@ -150,4 +168,22 @@ def test_scn_rf09_31_rubricMatchesEveryFixture():
     (values(current__total=4, open__now=12), AttentionLevel.LOW),
 ])
 def test_scn_rf09_31_rubricRespectsEveryThreshold(indicators, level):
+    assert expected_level(indicators) == level
+
+
+# SCN-RF09-49 ------------------------------------------------------------------------------------------------
+
+NO_PREVIOUS = {"current__total": 14, "current__dismissed": 1, "current__dismissedShare": 0.5, "previous__total": 0,
+               "change__absolute": 14, "open__now": 12, "open__oldestDays": 0}
+
+
+@pytest.mark.parametrize(("indicators", "level"), [
+    # Caso real de 06/12/2026: sem change.percent, nenhuma condição de HIGH vale; o passo 3 dá MODERATE.
+    (values(**NO_PREVIOUS), AttentionLevel.MODERATE),
+    # A falta de change.percent não bloqueia outra condição de HIGH.
+    (values(**{**NO_PREVIOUS, "open__oldestDays": 14}), AttentionLevel.HIGH),
+    # Poucas denúncias e janela anterior vazia: MODERATE só pelo aumento absoluto.
+    (values(current__total=3, previous__total=0, change__absolute=3), AttentionLevel.MODERATE),
+])
+def test_scn_rf09_49_missingChangePercentNeverRaisesTheLevel(indicators, level):
     assert expected_level(indicators) == level

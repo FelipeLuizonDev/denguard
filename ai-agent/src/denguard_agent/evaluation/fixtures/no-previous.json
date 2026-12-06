@@ -1,0 +1,57 @@
+{
+  "id": "no-previous",
+  "description": "Sem janela anterior: 14 denúncias contra nenhuma antes (sem variação percentual), 12 abertas há menos de 1 dia.",
+  "region": "Bairro Fictício Novo",
+  "windowDays": 30,
+  "indicators": [
+    {
+      "id": "current.total",
+      "value": 14
+    },
+    {
+      "id": "current.registered",
+      "value": 12
+    },
+    {
+      "id": "current.underReview",
+      "value": 0
+    },
+    {
+      "id": "current.inProgress",
+      "value": 0
+    },
+    {
+      "id": "current.resolved",
+      "value": 1
+    },
+    {
+      "id": "current.dismissed",
+      "value": 1
+    },
+    {
+      "id": "previous.total",
+      "value": 0
+    },
+    {
+      "id": "change.absolute",
+      "value": 14
+    },
+    {
+      "id": "current.pendingShare",
+      "value": 0.86
+    },
+    {
+      "id": "current.dismissedShare",
+      "value": 0.5
+    },
+    {
+      "id": "open.now",
+      "value": 12
+    },
+    {
+      "id": "open.oldestDays",
+      "value": 0
+    }
+  ],
+  "expectedLevel": "MODERATE"
+}
