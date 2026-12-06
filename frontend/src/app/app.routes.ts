@@ -23,6 +23,11 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'reports' },
       { path: 'reports', title: 'Denúncias | Denguard', component: ReportListPage },
       { path: 'reports/:id', title: 'Denúncia | Denguard', component: ReportDetailPage },
+      {
+        path: 'map',
+        title: 'Mapa | Denguard',
+        loadComponent: () => import('./features/map/map-page').then((module) => module.MapPage),
+      },
     ],
   },
   { path: '**', title: 'Página não encontrada | Denguard', component: NotFoundPage },

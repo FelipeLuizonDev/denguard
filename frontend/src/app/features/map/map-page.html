@@ -1,0 +1,88 @@
+<h1>Mapa</h1>
+
+<p class="intro">
+  Denúncias em aberto (registradas, em análise e em atendimento), em pontos aproximados. Escolha uma região no mapa ou
+  na tabela para pedir a análise.
+</p>
+
+<p class="map-count" aria-live="polite">{{ countMessage() }}</p>
+
+<div role="alert" aria-atomic="true">
+  @if (problem(); as error) {
+    <div class="problem">
+      <p>{{ error.message }}</p>
+      @if (error.kind === 'server' && error.requestId) {
+        <p class="support">Código para suporte: {{ error.requestId }}</p>
+      }
+    </div>
+  }
+</div>
+
+@if (load(); as loaded) {
+  @if (loaded.truncated) {
+    <p class="truncated">{{ truncatedMessage(loaded) }}</p>
+  }
+
+  @if (regions().length === 0) {
+    <p class="empty">Nenhuma região cadastrada.</p>
+  } @else {
+    <ul class="legend" aria-label="Legenda dos pontos">
+      @for (item of legend; track item.status) {
+        <li><span class="swatch" [style.background]="item.color" aria-hidden="true"></span>{{ item.label }}</li>
+      }
+    </ul>
+
+    <app-map-view
+      [regions]="regions()"
+      [points]="points()"
+      [selectedRegionId]="selected()?.id ?? null"
+      (regionSelected)="choose($event)"
+    />
+
+    @if (selected(); as region) {
+      <div class="chosen confirmation">
+        <p>Região escolhida: {{ region.name }}</p>
+        <a [routerLink]="['/panel/analyses/new']" [queryParams]="{ regionId: region.id }">Analisar esta região</a>
+      </div>
+    }
+
+    <div class="table-scroll">
+      <table class="region-table">
+        <caption>
+          Denúncias em aberto por região
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Região</th>
+            <th scope="col">Total</th>
+            @for (item of legend; track item.status) {
+              <th scope="col">{{ item.label }}</th>
+            }
+            <th scope="col"><span class="visually-hidden">Ação</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.region.id) {
+            <tr>
+              <th scope="row">{{ row.region.name }}</th>
+              <td>{{ row.total }}</td>
+              @for (item of legend; track item.status) {
+                <td>{{ row.counts[item.status] }}</td>
+              }
+              <td>
+                <button
+                  type="button"
+                  class="ghost"
+                  [attr.aria-pressed]="selected()?.id === row.region.id"
+                  (click)="choose(row.region)"
+                >
+                  Escolher <span class="visually-hidden">{{ row.region.name }}</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
