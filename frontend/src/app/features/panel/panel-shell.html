@@ -6,6 +6,13 @@
     <button type="button" class="secondary" (click)="logout()" [disabled]="leaving()">Sair</button>
   </div>
 </header>
+<nav class="sections" aria-label="Seções do painel">
+  <ul>
+    <li><a routerLink="/panel/reports" routerLinkActive="active" ariaCurrentWhenActive="page">Denúncias</a></li>
+    <li><a routerLink="/panel/map" routerLinkActive="active" ariaCurrentWhenActive="page">Mapa</a></li>
+    <li><a routerLink="/panel/analyses/new" routerLinkActive="active" ariaCurrentWhenActive="page">Análise de região</a></li>
+  </ul>
+</nav>
 <main id="main" class="content" tabindex="-1">
   <router-outlet />
 </main>

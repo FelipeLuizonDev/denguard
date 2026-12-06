@@ -1,0 +1,56 @@
+<h1 tabindex="-1">{{ heading() }}</h1>
+
+<div role="alert" aria-atomic="true">
+  @if (problem(); as error) {
+    <div class="problem">
+      <p>{{ error.message }}</p>
+      @if (error.kind === 'server' && error.requestId) {
+        <p class="support">Código para suporte: {{ error.requestId }}</p>
+      }
+    </div>
+  }
+</div>
+
+@if (notFound()) {
+  <p><a class="again" routerLink="/panel/analyses/new">Pedir uma nova análise</a></p>
+} @else {
+  <p class="disclaimer">{{ disclaimer }}</p>
+
+  @if (reused()) {
+    <p class="reused confirmation">Já havia uma análise desta região e janela em andamento; acompanhe-a abaixo.</p>
+  }
+
+  <p class="progress" aria-live="polite">{{ progress() }}</p>
+
+  @if (stopped(); as reason) {
+    <div class="stopped">
+      @if (reason === 'timeout') {
+        <p>A análise ainda não terminou. O serviço de análise pode estar parado. Atualize a página para voltar a acompanhar.</p>
+        <button type="button" class="secondary" (click)="restart()">Atualizar</button>
+      } @else {
+        <p>O acompanhamento parou depois de falhas seguidas ao consultar a análise.</p>
+        <button type="button" class="secondary" (click)="restart()">Tentar de novo</button>
+      }
+    </div>
+  }
+
+  @if (analysis(); as current) {
+    @if (current.status === 'COMPLETED' && current.result) {
+      <app-analysis-result-view [analysis]="current" [result]="current.result" />
+    } @else if (current.status === 'FAILED') {
+      <div class="failure">
+        <p class="failure-title">A análise não pôde ser concluída.</p>
+        @if (current.failure; as failure) {
+          <p>Motivo: {{ failureLabels[failure.code] ?? failure.code }}</p>
+          <p>{{ failure.message }}</p>
+        }
+        <a
+          class="again"
+          routerLink="/panel/analyses/new"
+          [queryParams]="{ regionId: current.region.id, windowDays: current.windowDays }"
+          >Pedir de novo</a
+        >
+      </div>
+    }
+  }
+}

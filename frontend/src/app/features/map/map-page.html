@@ -65,9 +65,9 @@
           @for (row of rows(); track row.region.id) {
             <tr>
               <th scope="row">{{ row.region.name }}</th>
-              <td>{{ row.total }}</td>
+              <td data-label="Total">{{ row.total }}</td>
               @for (item of legend; track item.status) {
-                <td>{{ row.counts[item.status] }}</td>
+                <td [attr.data-label]="item.label">{{ row.counts[item.status] }}</td>
               }
               <td>
                 <button

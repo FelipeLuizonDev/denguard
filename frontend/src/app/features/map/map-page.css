@@ -86,3 +86,43 @@
 .region-table td {
   font-variant-numeric: tabular-nums;
 }
+
+/* Em telas estreitas a tabela vira cartões, como a fila da T1.15. */
+@media (max-width: 40rem) {
+  .region-table,
+  .region-table tbody,
+  .region-table tr,
+  .region-table th,
+  .region-table td {
+    display: block;
+  }
+
+  .region-table caption {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .region-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .region-table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .region-table th,
+  .region-table td {
+    border-bottom: none;
+    padding: var(--space-1) var(--space-3);
+  }
+
+  .region-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+  }
+}

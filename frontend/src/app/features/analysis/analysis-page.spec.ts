@@ -64,12 +64,13 @@ describe('AnalysisPage', () => {
   });
 
   it('scn_rf09_43_leavingThePageStopsTracking', async () => {
-    const test = await openAnalysis();
+    const test = await openAnalysis({ ...FAST, intervalMs: 100 });
     await respond(test, analysis());
 
     await test.harness.navigateByUrl('/panel/analyses/new');
     test.http.expectOne(REGIONS_URL).flush([]);
-    await nextTick(test);
+    await wait(150);
+    await test.stable();
 
     test.http.expectNone(JOB_URL);
   });
@@ -163,10 +164,10 @@ describe('AnalysisPage', () => {
     ]);
 
     expect(text(root, 'details.indicators summary')).toBe('Dados usados na análise');
-    expect(texts(root, 'details.indicators tbody tr')).toEqual([
-      'Denúncias na janela 12',
-      'Variação em relação à janela anterior (%) 12,5%',
-      'Parte ainda não finalizada na janela 67%',
+    expect(Array.from(root.querySelectorAll('details.indicators tbody tr')).map((row) => texts(row, 'th, td'))).toEqual([
+      ['Denúncias na janela', '12'],
+      ['Variação em relação à janela anterior (%)', '12,5%'],
+      ['Parte ainda não finalizada na janela', '67%'],
     ]);
 
     const again = root.querySelector('a.again');

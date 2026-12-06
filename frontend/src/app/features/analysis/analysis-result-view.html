@@ -1,0 +1,109 @@
+<section class="result" aria-labelledby="level">
+  <p id="level" class="level" tabindex="-1" [attr.data-level]="result().level">
+    Nível de atenção estimado: <strong>{{ levelLabels[result().level] }}</strong>
+  </p>
+
+  <h2>Justificativa</h2>
+  <p class="justification">{{ result().justification }}</p>
+
+  <h2>Evidências</h2>
+  @if (result().evidence.length === 0) {
+    <p class="no-evidence">Nenhuma evidência citada.</p>
+  } @else {
+    <div class="table-scroll">
+      <table class="evidence">
+        <caption>
+          Evidências citadas
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Indicador</th>
+            <th scope="col">Valor</th>
+            <th scope="col">Fonte</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of result().evidence; track $index) {
+            <tr>
+              <th scope="row">{{ indicatorLabel(item.indicator) }}</th>
+              <td>{{ formatValue(item.sourceId, item.value) }}</td>
+              <td>{{ indicatorLabel(item.sourceId) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <h2>Limitações</h2>
+  @if (result().limitations.length === 0) {
+    <p>Nenhuma limitação informada.</p>
+  } @else {
+    <ul class="limitations">
+      @for (item of result().limitations; track $index) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  }
+
+  <h2>Recomendações</h2>
+  @if (result().recommendations.length === 0) {
+    <p class="no-recommendations">Nenhuma recomendação.</p>
+  } @else {
+    <ul class="recommendations">
+      @for (item of result().recommendations; track $index) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  }
+
+  <h2>Procedência</h2>
+  <dl class="provenance">
+    <dt>Região</dt>
+    <dd>{{ analysis().region.name }}</dd>
+    <dt>Janela</dt>
+    <dd>{{ window() }}</dd>
+    <dt>Gerada em</dt>
+    <dd>{{ formatDateTime(result().generatedAt) }}</dd>
+    <dt>Modelo</dt>
+    <dd>{{ result().model }}</dd>
+    <dt>Versão do prompt</dt>
+    <dd>{{ result().promptVersion }}</dd>
+  </dl>
+
+  @if (analysis().indicators; as indicators) {
+    <details class="indicators">
+      <summary>Dados usados na análise</summary>
+      <div class="table-scroll">
+        <table>
+          <caption class="visually-hidden">
+            Indicadores calculados pelo backend para a análise
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Indicador</th>
+              <th scope="col">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of indicators; track item.id) {
+              <tr>
+                <th scope="row">{{ indicatorLabel(item.id) }}</th>
+                <td>{{ formatValue(item.id, item.value) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  }
+
+  <p>
+    <a
+      class="again"
+      routerLink="/panel/analyses/new"
+      [queryParams]="{ regionId: analysis().region.id, windowDays: analysis().windowDays }"
+      >Pedir nova análise desta região</a
+    >
+  </p>
+</section>

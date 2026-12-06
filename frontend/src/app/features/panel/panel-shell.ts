@@ -1,11 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
-/** Casca do painel do agente: cabeçalho com o e-mail e o botão Sair, e a área das telas do painel. */
+/** Casca do painel do agente: cabeçalho com o e-mail e o botão Sair, navegação entre seções e a área das telas. */
 @Component({
   selector: 'app-panel-shell',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './panel-shell.html',
   styleUrl: './panel-shell.css',
 })
