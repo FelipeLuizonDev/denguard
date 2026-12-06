@@ -1,0 +1,14 @@
+{
+  "contentVersion": "test-invalid",
+  "articles": [
+    {
+      "slug": "insecure-source",
+      "category": "HEALTH",
+      "title": "Fonte sem https",
+      "summary": "Artigo de teste com problemas.",
+      "sections": [{"heading": "Seção", "paragraphs": ["Texto."], "items": []}],
+      "sources": [{"title": "Dengue", "publisher": "Ministério da Saúde", "url": "http://www.gov.br/saude", "accessedAt": "2026-12-05"}],
+      "reviewedAt": "2027-01-01"
+    }
+  ]
+}
