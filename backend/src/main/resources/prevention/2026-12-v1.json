@@ -1,0 +1,318 @@
+{
+  "contentVersion": "2026-12-v1",
+  "articles": [
+    {
+      "slug": "what-is-dengue",
+      "category": "HEALTH",
+      "title": "O que é a dengue",
+      "summary": "A dengue é uma doença causada por vírus e transmitida pela picada da fêmea infectada do mosquito Aedes aegypti. Entenda como ela se espalha e por que o controle do mosquito é a principal forma de prevenção.",
+      "sections": [
+        {
+          "heading": "Como a dengue é transmitida",
+          "paragraphs": [
+            "A dengue é transmitida principalmente pela picada da fêmea infectada do mosquito Aedes aegypti. Só a fêmea pica para se alimentar de sangue.",
+            "Existem quatro tipos (sorotipos) do vírus da dengue: DENV-1, DENV-2, DENV-3 e DENV-4. A transmissão da gestante para o bebê e por transfusão de sangue é rara."
+          ],
+          "items": []
+        },
+        {
+          "heading": "Quando o risco é maior",
+          "paragraphs": [
+            "No Brasil, o risco é maior entre outubro e maio, nos meses mais quentes e chuvosos. Mesmo assim, o controle do mosquito precisa acontecer o ano inteiro, porque os ovos resistem por mais de um ano em lugares secos."
+          ],
+          "items": []
+        },
+        {
+          "heading": "Principais sintomas",
+          "paragraphs": [
+            "O caso suspeito começa com febre alta e repentina, entre 39 °C e 40 °C, acompanhada de ao menos dois dos sinais abaixo. A fase de febre costuma durar de 2 a 7 dias."
+          ],
+          "items": [
+            "Dor de cabeça",
+            "Cansaço e prostração",
+            "Dor nos músculos ou nas articulações",
+            "Dor atrás dos olhos",
+            "Enjoo",
+            "Manchas vermelhas na pele"
+          ]
+        },
+        {
+          "heading": "Vacina e prevenção",
+          "paragraphs": [
+            "Desde 2024 existe vacina contra a dengue no SUS, para os públicos definidos pelo Ministério da Saúde. A vacina não substitui o cuidado com o mosquito: eliminar criadouros continua sendo a principal forma de prevenção."
+          ],
+          "items": []
+        }
+      ],
+      "sources": [
+        {
+          "title": "Dengue",
+          "publisher": "Ministério da Saúde",
+          "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue",
+          "accessedAt": "2026-12-05"
+        },
+        {
+          "title": "Dengue",
+          "publisher": "Organização Pan-Americana da Saúde (OPAS)",
+          "url": "https://www.paho.org/pt/topicos/dengue",
+          "accessedAt": "2026-12-05"
+        }
+      ],
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "slug": "eliminate-breeding-sites",
+      "category": "HEALTH",
+      "title": "Como eliminar criadouros do mosquito",
+      "summary": "O Aedes aegypti se reproduz em água parada, quase sempre dentro ou perto de casa. Reserve ao menos 10 minutos por semana para procurar e eliminar os criadouros.",
+      "sections": [
+        {
+          "heading": "Por que olhar toda semana",
+          "paragraphs": [
+            "O Aedes aegypti é um mosquito doméstico: vive perto das pessoas e põe os ovos em recipientes com água parada. Os ovos resistem por mais de um ano mesmo em lugares secos e eclodem quando voltam a ter contato com a água.",
+            "Por isso, o Ministério da Saúde recomenda dedicar ao menos 10 minutos por semana à vistoria da casa e do quintal, durante o ano todo."
+          ],
+          "items": []
+        },
+        {
+          "heading": "Onde procurar",
+          "paragraphs": [],
+          "items": [
+            "Caixas-d'água e outros reservatórios",
+            "Calhas, lajes e ralos",
+            "Garrafas, baldes e tampinhas",
+            "Brinquedos e objetos largados no quintal",
+            "Bandejas do ar-condicionado e da geladeira",
+            "Pratinhos de vasos de plantas",
+            "Bromélias e bambus",
+            "Lonas, pneus e entulho",
+            "Piscinas sem tratamento"
+          ]
+        },
+        {
+          "heading": "O que fazer",
+          "paragraphs": [],
+          "items": [
+            "Mantenha caixas-d'água e reservatórios bem tampados",
+            "Desentupa calhas, lajes e ralos para a água não acumular",
+            "Esvazie os recipientes e esfregue as bordas com bucha ou escova e sabão, porque os ovos ficam grudados",
+            "Guarde garrafas e baldes de boca para baixo",
+            "Coloque areia nos pratinhos dos vasos",
+            "Mantenha pneus cobertos, em local seco",
+            "Estique as lonas para não formarem poças",
+            "Descarte o lixo em sacos fechados"
+          ]
+        },
+        {
+          "heading": "Quando chamar o agente de saúde",
+          "paragraphs": [
+            "Em grandes reservatórios de água para beber, o larvicida só pode ser aplicado por um agente de saúde. Se encontrar um foco que não consegue eliminar sozinho, como um terreno abandonado, registre uma denúncia pelo Denguard ou procure a prefeitura."
+          ],
+          "items": []
+        }
+      ],
+      "sources": [
+        {
+          "title": "Aedes aegypti",
+          "publisher": "Ministério da Saúde",
+          "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/aedes-aegypti",
+          "accessedAt": "2026-12-05"
+        },
+        {
+          "title": "Dengue",
+          "publisher": "Ministério da Saúde",
+          "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue",
+          "accessedAt": "2026-12-05"
+        },
+        {
+          "title": "Dengue",
+          "publisher": "Organização Pan-Americana da Saúde (OPAS)",
+          "url": "https://www.paho.org/pt/topicos/dengue",
+          "accessedAt": "2026-12-05"
+        }
+      ],
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "slug": "personal-protection",
+      "category": "HEALTH",
+      "title": "Como se proteger das picadas",
+      "summary": "O Aedes aegypti pica principalmente durante o dia, com mais atividade no início da manhã e no fim da tarde. Roupas, telas e repelente ajudam a evitar as picadas.",
+      "sections": [
+        {
+          "heading": "Quando o mosquito pica",
+          "paragraphs": [
+            "O Aedes aegypti pica principalmente durante o dia, com mais atividade no início da manhã e no fim da tarde, mas também pode picar à noite."
+          ],
+          "items": []
+        },
+        {
+          "heading": "Proteção pessoal",
+          "paragraphs": [],
+          "items": [
+            "Use roupas que cubram a maior parte do corpo",
+            "Use repelente nas áreas com transmissão, seguindo as instruções do rótulo",
+            "Prefira repelentes com DEET, icaridina (Picaridin) ou IR3535",
+            "Use mosquiteiro se dormir durante o dia"
+          ]
+        },
+        {
+          "heading": "Proteção da casa",
+          "paragraphs": [],
+          "items": [
+            "Instale telas em janelas e portas",
+            "Mantenha a vistoria semanal dos criadouros, porque proteger o corpo não substitui eliminar a água parada"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "Dengue and severe dengue",
+          "publisher": "Organização Mundial da Saúde (OMS)",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue",
+          "accessedAt": "2026-12-05"
+        },
+        {
+          "title": "Dengue",
+          "publisher": "Ministério da Saúde",
+          "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue",
+          "accessedAt": "2026-12-05"
+        },
+        {
+          "title": "Dengue",
+          "publisher": "Organização Pan-Americana da Saúde (OPAS)",
+          "url": "https://www.paho.org/pt/topicos/dengue",
+          "accessedAt": "2026-12-05"
+        }
+      ],
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "slug": "warning-signs",
+      "category": "HEALTH",
+      "title": "Sinais de alarme: quando procurar atendimento",
+      "summary": "Na dengue, o momento mais delicado costuma vir quando a febre baixa. Conheça os sinais de alarme e procure atendimento imediatamente se eles aparecerem. Este texto não substitui a orientação de um profissional de saúde.",
+      "sections": [
+        {
+          "heading": "Atenção quando a febre baixa",
+          "paragraphs": [
+            "Entre o 3º e o 7º dia de doença, quando a febre começa a baixar, podem surgir sinais de agravamento. Por isso a melhora da febre não significa que a doença acabou."
+          ],
+          "items": []
+        },
+        {
+          "heading": "Sinais de alarme",
+          "paragraphs": [
+            "Procure uma unidade de urgência imediatamente se aparecer qualquer um destes sinais:"
+          ],
+          "items": [
+            "Dor intensa e contínua na barriga",
+            "Vômitos frequentes",
+            "Tontura ou desmaio",
+            "Dificuldade para respirar",
+            "Sangramento pelo nariz, pela gengiva ou nas fezes",
+            "Cansaço extremo ou irritabilidade"
+          ]
+        },
+        {
+          "heading": "Quem precisa de mais cuidado",
+          "paragraphs": [],
+          "items": [
+            "Idosos, principalmente acima de 65 anos",
+            "Gestantes",
+            "Crianças de até 2 anos",
+            "Pessoas com doenças crônicas"
+          ]
+        },
+        {
+          "heading": "Enquanto estiver doente",
+          "paragraphs": [
+            "Não existe tratamento específico para a dengue. O cuidado é feito com repouso e muito líquido, de preferência os sais de reidratação oral, e com retorno ao serviço de saúde para reavaliação quando orientado."
+          ],
+          "items": [
+            "Não se automedique",
+            "Não tome ácido acetilsalicílico (aspirina) nem outros anti-inflamatórios, como o ibuprofeno, porque aumentam o risco de sangramento",
+            "Não use antibióticos por conta própria: eles não tratam a dengue"
+          ]
+        },
+        {
+          "heading": "Importante",
+          "paragraphs": [
+            "Este conteúdo é informativo e não substitui a avaliação de um profissional de saúde. Em caso de suspeita de dengue, procure a unidade de saúde mais próxima."
+          ],
+          "items": []
+        }
+      ],
+      "sources": [
+        {
+          "title": "Dengue",
+          "publisher": "Ministério da Saúde",
+          "url": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue",
+          "accessedAt": "2026-12-05"
+        },
+        {
+          "title": "Dengue",
+          "publisher": "Organização Pan-Americana da Saúde (OPAS)",
+          "url": "https://www.paho.org/pt/topicos/dengue",
+          "accessedAt": "2026-12-05"
+        },
+        {
+          "title": "Dengue and severe dengue",
+          "publisher": "Organização Mundial da Saúde (OMS)",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue",
+          "accessedAt": "2026-12-05"
+        }
+      ],
+      "reviewedAt": "2026-12-05"
+    },
+    {
+      "slug": "how-to-report",
+      "category": "PLATFORM",
+      "title": "Como denunciar um possível foco pelo Denguard",
+      "summary": "Encontrou água parada que não consegue eliminar sozinho? Registre uma denúncia pelo aplicativo e acompanhe o atendimento feito pelos agentes de saúde.",
+      "sections": [
+        {
+          "heading": "O que denunciar",
+          "paragraphs": [
+            "Denuncie locais com possível foco do mosquito que você não consegue resolver sozinho, como terrenos abandonados, piscinas sem tratamento ou entulho com água parada. Os criadouros da sua própria casa podem ser eliminados por você mesmo."
+          ],
+          "items": []
+        },
+        {
+          "heading": "Como registrar",
+          "paragraphs": [],
+          "items": [
+            "Entre no aplicativo com a sua conta",
+            "Descreva o que encontrou, sem colocar dados pessoais de outras pessoas",
+            "Tire ou escolha uma foto do local",
+            "Marque o ponto no mapa",
+            "Envie a denúncia"
+          ]
+        },
+        {
+          "heading": "Depois de enviar",
+          "paragraphs": [
+            "Acompanhe a denúncia em Minhas denúncias. A cada mudança, o agente de saúde registra uma nota explicando o andamento: registrada, em análise, em atendimento, resolvida ou não procedente.",
+            "No mapa público aparecem só a região, o ponto aproximado e o status da denúncia. O seu nome, a descrição e a foto não ficam públicos."
+          ],
+          "items": []
+        },
+        {
+          "heading": "Em caso de sintomas",
+          "paragraphs": [
+            "O Denguard não faz atendimento de saúde. Se você ou alguém da sua casa tiver sintomas de dengue, procure a unidade de saúde mais próxima."
+          ],
+          "items": []
+        }
+      ],
+      "sources": [
+        {
+          "title": "Como funciona o Denguard",
+          "publisher": "Equipe Denguard",
+          "accessedAt": "2026-12-05"
+        }
+      ],
+      "reviewedAt": "2026-12-05"
+    }
+  ]
+}
