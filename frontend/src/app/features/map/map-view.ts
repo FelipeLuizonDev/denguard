@@ -27,17 +27,35 @@ export class MapView {
   private regionLayer: L.LayerGroup | undefined;
   private pointLayer: L.LayerGroup | undefined;
   private readonly rectangles = new Map<string, L.Rectangle>();
-  private framed = false;
+  private bounds: L.LatLngBounds | null = null;
+  /** O agente já mexeu no mapa: mudanças de tamanho não reenquadram mais as regiões. */
+  private touched = false;
 
   constructor() {
+    let resize: ResizeObserver | undefined;
     afterNextRender(() => {
-      const map = L.map(this.canvas().nativeElement, { scrollWheelZoom: false });
+      const element = this.canvas().nativeElement;
+      const map = L.map(element, { scrollWheelZoom: false });
       L.tileLayer(this.config.tileUrl, { attribution: this.config.attribution, maxZoom: 19 }).addTo(map);
       this.regionLayer = L.layerGroup().addTo(map);
       this.pointLayer = L.layerGroup().addTo(map);
+      for (const type of ['pointerdown', 'wheel', 'keydown']) {
+        element.addEventListener(type, () => (this.touched = true), { once: true });
+      }
+      // O tamanho final do contêiner só sai depois do CSS e do layout; recalcula e reenquadra quando muda.
+      if (typeof ResizeObserver !== 'undefined') {
+        resize = new ResizeObserver(() => {
+          map.invalidateSize();
+          this.frame(map);
+        });
+        resize.observe(element);
+      }
       this.map.set(map);
     });
-    inject(DestroyRef).onDestroy(() => this.map()?.remove());
+    inject(DestroyRef).onDestroy(() => {
+      resize?.disconnect();
+      this.map()?.remove();
+    });
 
     effect(() => {
       const map = this.map();
@@ -73,11 +91,16 @@ export class MapView {
       rectangle.addTo(this.regionLayer as L.LayerGroup);
       this.rectangles.set(region.id, rectangle);
     }
-    if (regions.length > 0 && !this.framed) {
-      map.fitBounds(L.latLngBounds(regions.flatMap(regionCorners)));
-      this.framed = true;
-    }
+    this.bounds = regions.length > 0 ? L.latLngBounds(regions.flatMap(regionCorners)) : null;
+    this.frame(map);
     this.highlight(this.selectedRegionId());
+  }
+
+  /** Enquadra todas as regiões, enquanto o agente não mexeu no mapa. */
+  private frame(map: L.Map): void {
+    if (this.bounds && !this.touched) {
+      map.fitBounds(this.bounds);
+    }
   }
 
   private drawPoints(points: MapPoint[]): void {
