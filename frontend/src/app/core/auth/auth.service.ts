@@ -77,6 +77,15 @@ export class AuthService {
     this.end(SESSION_ENDED_MESSAGE, returnUrl);
   }
 
+  /** Descarta a sessão local sem navegar (quem chama decide o destino), deixando uma mensagem para o login. */
+  discard(notice: string): void {
+    clearTimeout(this.expiryTimer);
+    this.expiryTimer = undefined;
+    this.store.clear();
+    this.current.set(null);
+    this.notice = notice;
+  }
+
   /** Mensagem pendente para a tela de login; lida uma única vez. */
   takeNotice(): string | null {
     const notice = this.notice;
@@ -92,11 +101,7 @@ export class AuthService {
   }
 
   private end(notice: string, returnUrl?: string): void {
-    clearTimeout(this.expiryTimer);
-    this.expiryTimer = undefined;
-    this.store.clear();
-    this.current.set(null);
-    this.notice = notice;
+    this.discard(notice);
     const queryParams = returnUrl ? { returnUrl: safeReturnUrl(returnUrl) } : {};
     void this.router.navigate(['/login'], { queryParams });
   }
