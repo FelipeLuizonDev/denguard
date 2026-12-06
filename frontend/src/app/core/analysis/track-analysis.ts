@@ -1,3 +1,4 @@
+import { InjectionToken } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { ApiProblem, readApiError } from '../api/api-error';
 import { isFinal } from './analysis-labels';
@@ -11,6 +12,9 @@ export interface TrackOptions {
 }
 
 export const TRACK_DEFAULTS: TrackOptions = { intervalMs: 3_000, maxDurationMs: 10 * 60_000, maxFailures: 3 };
+
+/** Ritmo usado pela tela de análise; os testes trocam por intervalos curtos. */
+export const TRACK_OPTIONS = new InjectionToken<TrackOptions>('TRACK_OPTIONS', { providedIn: 'root', factory: () => TRACK_DEFAULTS });
 
 export type TrackEvent =
   | { type: 'update'; analysis: Analysis }
