@@ -29,10 +29,15 @@ public class PreventionContentService {
 
     private final PreventionContent content;
 
+    /**
+     * Confere as datas pelo relógio do sistema, e não pelo bean {@link Clock}: a regra pega data digitada
+     * errado no pacote, o que depende de quando a aplicação é publicada, e não do tempo de negócio que os
+     * testes simulam (T1.13, P7).
+     */
     @Autowired
     public PreventionContentService(DenguardProperties properties, ResourceLoader resourceLoader,
-            ObjectMapper objectMapper, Clock clock) {
-        this(properties.prevention().contentVersion(), resourceLoader, objectMapper, clock);
+            ObjectMapper objectMapper) {
+        this(properties.prevention().contentVersion(), resourceLoader, objectMapper, Clock.systemDefaultZone());
     }
 
     PreventionContentService(String version, ResourceLoader resourceLoader, ObjectMapper objectMapper,
