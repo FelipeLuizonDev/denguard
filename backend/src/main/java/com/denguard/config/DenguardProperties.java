@@ -24,11 +24,13 @@ public record DenguardProperties(
         @Valid @NotNull Cors cors,
         @Valid @NotNull PurposeTerm purposeTerm,
         Bootstrap bootstrap,
-        Analysis analysis) {
+        Analysis analysis,
+        Prevention prevention) {
 
     public DenguardProperties {
         bootstrap = bootstrap == null ? new Bootstrap(null) : bootstrap;
         analysis = analysis == null ? new Analysis(null, null, null, null) : analysis;
+        prevention = prevention == null ? new Prevention(null) : prevention;
     }
 
     /** Tamanho mínimo do segredo HS256 (ADR 0004). */
@@ -162,6 +164,24 @@ public record DenguardProperties(
         public String toString() {
             return "Analysis[leaseDuration=" + leaseDuration + ", maxAttempts=" + maxAttempts + ", minReports="
                     + minReports + ", workerKey=" + (workerKeyConfigured() ? "***" : "<vazia>") + "]";
+        }
+    }
+
+    /**
+     * Conteúdo de prevenção (RF12). A versão também é o nome do pacote em {@code prevention/<versão>.json},
+     * por isso só aceita letras, dígitos, ponto, hífen e sublinhado. Ausente, usa {@link #DEFAULT_VERSION}.
+     */
+    public record Prevention(String contentVersion) {
+
+        /** Pacote publicado com a T1.13. */
+        public static final String DEFAULT_VERSION = "2026-12-v1";
+
+        public Prevention {
+            contentVersion = contentVersion == null || contentVersion.isBlank() ? DEFAULT_VERSION : contentVersion;
+            if (!contentVersion.matches("^[A-Za-z0-9][A-Za-z0-9._-]{0,29}$")) {
+                throw new IllegalArgumentException("denguard.prevention.content-version deve ter até 30 caracteres: "
+                        + "letras, dígitos, ponto, hífen ou sublinhado");
+            }
         }
     }
 

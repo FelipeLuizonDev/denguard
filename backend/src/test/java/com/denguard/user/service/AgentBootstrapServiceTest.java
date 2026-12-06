@@ -51,6 +51,7 @@ class AgentBootstrapServiceTest {
                 new DenguardProperties.Cors(List.of()),
                 new DenguardProperties.PurposeTerm("2026-12-v1"),
                 new DenguardProperties.Bootstrap(new DenguardProperties.Bootstrap.Agent(email, password)),
+                null,
                 null);
         return new AgentBootstrapService(userRepository, passwordEncoder, properties, Clock.fixed(NOW, ZoneOffset.UTC));
     }

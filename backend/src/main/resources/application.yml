@@ -79,3 +79,6 @@ denguard:
     max-attempts: 3
     min-reports: 3
     worker-key: ${WORKER_KEY:}
+  # Pacote de conteúdo de prevenção (RF12) em prevention/<versão>.json, conferido na subida
+  prevention:
+    content-version: ${DENGUARD_PREVENTION_CONTENT_VERSION:2026-12-v1}
