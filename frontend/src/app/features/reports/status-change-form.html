@@ -1,0 +1,59 @@
+@if (options().length === 0) {
+  <p class="closed">{{ closedMessage }}</p>
+  <div role="alert" aria-atomic="true">
+    @if (alertMessage(); as message) {
+      <div class="problem"><p>{{ message }}</p></div>
+    }
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div role="alert" aria-atomic="true">
+      @if (alertMessage(); as message) {
+        <div class="problem">
+          <p>{{ message }}</p>
+          @if (problem()?.kind === 'server' && problem()?.requestId) {
+            <p class="support">Código para suporte: {{ problem()?.requestId }}</p>
+          }
+        </div>
+      }
+    </div>
+
+    <fieldset [attr.aria-describedby]="fieldError('status') ? 'status-error' : null">
+      <legend>Novo status</legend>
+      @for (status of options(); track status) {
+        <div class="option">
+          <input
+            type="radio"
+            formControlName="status"
+            [id]="'status-' + status"
+            [value]="status"
+            [attr.aria-invalid]="fieldError('status') ? 'true' : null"
+          />
+          <label [for]="'status-' + status">{{ labels[status] }}</label>
+        </div>
+      }
+      @if (fieldError('status'); as error) {
+        <p id="status-error" class="field-error">{{ error }}</p>
+      }
+    </fieldset>
+
+    <div class="field">
+      <label for="note">Observação para o cidadão</label>
+      <p id="note-warning" class="warning">{{ warning }}</p>
+      <textarea
+        id="note"
+        rows="4"
+        formControlName="note"
+        [attr.aria-invalid]="fieldError('note') ? 'true' : null"
+        [attr.aria-describedby]="noteDescribedBy()"
+      ></textarea>
+      <p id="note-count" class="count" [class.over]="noteLength() > maxLength">{{ noteLength() }} de {{ maxLength }}</p>
+      <p class="note-live visually-hidden" aria-live="polite">{{ liveCount() }}</p>
+      @if (fieldError('note'); as error) {
+        <p id="note-error" class="field-error">{{ error }}</p>
+      }
+    </div>
+
+    <button type="submit" class="primary" [disabled]="pending()">{{ pending() ? 'Salvando…' : 'Salvar' }}</button>
+  </form>
+}

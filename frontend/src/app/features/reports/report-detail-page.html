@@ -1,0 +1,61 @@
+<a class="back" routerLink="/panel/reports" [queryParams]="backParams()">Voltar para a fila</a>
+
+<div role="alert" aria-atomic="true">
+  @if (problem(); as error) {
+    <div class="problem">
+      <p>{{ error.message }}</p>
+      @if (error.kind === 'server' && error.requestId) {
+        <p class="support">Código para suporte: {{ error.requestId }}</p>
+      }
+    </div>
+  }
+</div>
+
+@if (notFound()) {
+  <section class="not-found">
+    <h1 tabindex="-1">{{ notFoundMessage }}</h1>
+    <p><a routerLink="/panel/reports" [queryParams]="backParams()">Voltar para a fila</a></p>
+  </section>
+} @else if (report(); as current) {
+  <h1 tabindex="-1">Denúncia de {{ formatDateTime(current.createdAt) }}</h1>
+
+  @if (confirmation(); as message) {
+    <p class="confirmation" role="status" tabindex="-1">{{ message }}</p>
+  }
+
+  <div class="layout">
+    <section class="card" aria-labelledby="facts-title">
+      <h2 id="facts-title">Dados da denúncia</h2>
+      <dl class="facts">
+        <dt>Status</dt>
+        <dd><span class="status" [attr.data-status]="current.status">{{ labels[current.status] }}</span></dd>
+        <dt>Região</dt>
+        <dd>{{ current.region.name }}</dd>
+        <dt>Descrição</dt>
+        <dd class="description">{{ current.description }}</dd>
+        <dt>Coordenadas</dt>
+        <dd>{{ current.latitude }}, {{ current.longitude }}</dd>
+        <dt>Registrada em</dt>
+        <dd>{{ formatDateTime(current.createdAt) }}</dd>
+        <dt>Atualizada em</dt>
+        <dd>{{ formatDateTime(current.updatedAt) }}</dd>
+      </dl>
+      <h3>Foto</h3>
+      <app-report-photo [photoUrl]="current.photoUrl" />
+    </section>
+
+    <div class="side">
+      <section class="card" aria-labelledby="change-title">
+        <h2 id="change-title">Mudar status</h2>
+        <app-status-change-form [report]="current" (changed)="onChanged($event)" (stale)="onStale()" />
+      </section>
+
+      <section class="card history-section" aria-labelledby="history-title">
+        <h2 id="history-title">Histórico</h2>
+        <app-status-history-list [entries]="history()" [error]="historyError()" />
+      </section>
+    </div>
+  </div>
+} @else if (!problem()) {
+  <p class="loading" aria-live="polite">Carregando denúncia…</p>
+}
