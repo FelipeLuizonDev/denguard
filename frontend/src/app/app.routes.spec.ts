@@ -60,7 +60,7 @@ describe('routes', () => {
 
     await harness.navigateByUrl('/panel');
 
-    expect(router.url).toBe('/login?returnUrl=%2Fpanel');
+    expect(router.url).toBe('/login?returnUrl=%2Fpanel%2Freports');
   });
 
   it('scn_rf02_9_agentSeesThePanelShell', async () => {

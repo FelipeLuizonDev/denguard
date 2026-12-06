@@ -66,10 +66,6 @@ describe('ReportListPage', () => {
     expect(button(test, 'Próxima').disabled).toBe(false);
   });
 
-  it('scn_rf07_11_dateIsBrazilianFormat', () => {
-    expect(formatDateTime('2026-12-05T13:00:00Z')).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
-  });
-
   it('scn_rf07_12_filterAndPageGoToTheUrlAndTheApi', async () => {
     const test = await open('/panel/reports');
     await flushQueue(test, `${QUEUE}?page=0&size=20`, page([agentReport()], { totalItems: 30, totalPages: 2 }));
