@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Denguard API
-  version: 0.11.0
+  version: 0.12.0
   description: |
     Contrato REST único consumido por web e Android (RNF07, RNF08). Cada tarefa adiciona suas rotas aqui.
 
@@ -166,6 +166,90 @@ paths:
                   page: deve ser um número inteiro maior ou igual a 0
                   size: deve ser um número inteiro entre 1 e 100
                 requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/public/prevention:
+    get:
+      summary: Lista do conteúdo de prevenção
+      description: |
+        Público (RF12). Artigos na ordem do pacote de conteúdo vigente, sem o corpo nem as fontes, para a
+        lista ficar leve no Android. O texto é puro (sem HTML nem Markdown) e só muda com uma nova versão da
+        aplicação, por isso a resposta pode ficar uma hora em cache.
+      operationId: listPreventionArticles
+      tags: [prevencao]
+      security: []
+      responses:
+        '200':
+          description: Artigos de prevenção
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+            Cache-Control:
+              $ref: '#/components/headers/PreventionCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreventionListResponse'
+              example:
+                contentVersion: 2026-12-v1
+                articles:
+                  - slug: eliminate-breeding-sites
+                    title: Como eliminar criadouros do mosquito
+                    summary: O Aedes aegypti se reproduz em água parada, quase sempre dentro ou perto de casa.
+                    reviewedAt: '2026-12-05'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/public/prevention/{slug}:
+    get:
+      summary: Artigo de prevenção
+      description: |
+        Público (RF12). Artigo completo em seções (título, parágrafos e itens), em texto puro, com as fontes.
+        Nos artigos de saúde, ao menos uma fonte é oficial (gov.br, paho.org ou who.int) e usa https; a fonte
+        da equipe do projeto vem sem `url`.
+      operationId: getPreventionArticle
+      tags: [prevencao]
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Identificador do artigo. Fora do formato, com mais de 60 caracteres ou inexistente, responde 404.
+          schema: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 60 }
+      responses:
+        '200':
+          description: Artigo de prevenção
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/X-Request-Id'
+            Cache-Control:
+              $ref: '#/components/headers/PreventionCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreventionArticleResponse'
+              example:
+                contentVersion: 2026-12-v1
+                slug: eliminate-breeding-sites
+                title: Como eliminar criadouros do mosquito
+                summary: O Aedes aegypti se reproduz em água parada, quase sempre dentro ou perto de casa.
+                sections:
+                  - heading: Onde procurar
+                    paragraphs: []
+                    items: [Caixas-d'água e outros reservatórios, Calhas, lajes e ralos]
+                sources:
+                  - title: Aedes aegypti
+                    publisher: Ministério da Saúde
+                    url: https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/aedes-aegypti
+                    accessedAt: '2026-12-05'
+                reviewedAt: '2026-12-05'
+        '404':
+          $ref: '#/components/responses/PreventionArticleNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -1066,6 +1150,11 @@ components:
         type: string
         maxLength: 64
         pattern: '^[A-Za-z0-9-]{1,64}$'
+    PreventionCacheControl:
+      description: O conteúdo de prevenção só muda com uma nova versão da aplicação.
+      schema:
+        type: string
+        example: public, max-age=3600
 
   schemas:
     CreateAnalysisRequest:
@@ -1258,6 +1347,76 @@ components:
         text:
           type: string
           description: Texto do termo em Markdown.
+
+    PreventionListResponse:
+      type: object
+      required: [contentVersion, articles]
+      properties:
+        contentVersion:
+          type: string
+          description: Versão do pacote de conteúdo vigente.
+        articles:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreventionArticleSummary'
+
+    PreventionArticleSummary:
+      type: object
+      required: [slug, title, summary, reviewedAt]
+      properties:
+        slug: { type: string, maxLength: 60 }
+        title: { type: string, maxLength: 120 }
+        summary: { type: string, maxLength: 300 }
+        reviewedAt: { type: string, format: date, description: Data da última revisão do texto. }
+
+    PreventionArticleResponse:
+      type: object
+      required: [contentVersion, slug, title, summary, sections, sources, reviewedAt]
+      properties:
+        contentVersion: { type: string }
+        slug: { type: string, maxLength: 60 }
+        title: { type: string, maxLength: 120 }
+        summary: { type: string, maxLength: 300 }
+        sections:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/PreventionSection'
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/PreventionSource'
+        reviewedAt: { type: string, format: date }
+
+    PreventionSection:
+      type: object
+      description: Seção em texto puro; tem ao menos um parágrafo ou item.
+      required: [heading, paragraphs, items]
+      properties:
+        heading: { type: string, maxLength: 120 }
+        paragraphs:
+          type: array
+          maxItems: 6
+          items: { type: string, maxLength: 800 }
+        items:
+          type: array
+          maxItems: 12
+          items: { type: string, maxLength: 200 }
+
+    PreventionSource:
+      type: object
+      required: [title, publisher, accessedAt]
+      properties:
+        title: { type: string }
+        publisher: { type: string }
+        url:
+          type: string
+          format: uri
+          description: Endereço https da fonte; ausente quando a fonte é a equipe do projeto.
+        accessedAt: { type: string, format: date, description: Data em que a fonte foi conferida. }
 
     RegionResponse:
       type: object
@@ -1587,6 +1746,7 @@ components:
         - VERSION_CONFLICT
         - ANALYSIS_NOT_FOUND
         - ANALYSIS_LEASE_CONFLICT
+        - PREVENTION_ARTICLE_NOT_FOUND
         - INTERNAL_ERROR
 
   parameters:
@@ -1716,6 +1876,18 @@ components:
             status: 404
             code: ANALYSIS_NOT_FOUND
             message: Análise não encontrada.
+            fields: {}
+            requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
+    PreventionArticleNotFound:
+      description: Artigo de prevenção inexistente ou `slug` fora do formato (PREVENTION_ARTICLE_NOT_FOUND).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+          example:
+            status: 404
+            code: PREVENTION_ARTICLE_NOT_FOUND
+            message: Artigo de prevenção não encontrado.
             fields: {}
             requestId: 3f1c0d9e-6a2b-4c55-9a51-0e8f7a1b2c3d
     LeaseConflict:
