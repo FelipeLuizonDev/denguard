@@ -1,1 +1,3 @@
-Reservado para o painel web do agente de saúde (Angular). Será criado em tarefa própria da Fase 1.
+# Denguard: painel web
+
+Painel do agente de saúde, em Angular 22. Instruções completas chegam ao final da T1.14.
