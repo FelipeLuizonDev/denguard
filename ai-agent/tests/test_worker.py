@@ -11,6 +11,7 @@ import pytest
 
 from denguard_agent.__main__ import main
 from denguard_agent.agent.loop import AnalysisAgent
+from denguard_agent.agent.prompt import PROMPT_VERSION
 from denguard_agent.clients.denguard_api import ApiUnauthorized, ApiUnavailable, DenguardApiClient, LeaseLost
 from denguard_agent.clients.ollama import ModelTimeout, ModelUnavailable, OllamaClient
 from denguard_agent.logging_setup import JsonFormatter, setup_logging
@@ -209,7 +210,7 @@ def test_scn_rf09_28_logsCarryOutcomeButNoSecretsOrModelText(caplog):
     for secret in [KEY, LEASE, JUSTIFICATION, "raciocínio privado", "Você é o assistente", "current.total"]:
         assert secret not in logs, secret
     assert requests[-1].url.path.endswith("/result")
-    assert json.loads(requests[-1].content)["promptVersion"] == "v2"
+    assert json.loads(requests[-1].content)["promptVersion"] == PROMPT_VERSION
 
 
 def test_jsonLogFormatterWritesOneObjectPerLine():

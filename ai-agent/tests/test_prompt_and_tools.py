@@ -8,10 +8,12 @@ from denguard_agent.agent.tools import TOOLS, ToolCallError, resolve_tool, tool_
 # Hashes dos textos publicados. Mudar o prompt exige um arquivo novo (v3), nunca editar um existente.
 V1_SHA256 = "44f6c852ae25f219fab6612a76e834d6595ae4a476c46fd443067330655df00e"
 V2_SHA256 = "76e852d2f25bc2ff69ec0ac85cdad2e60bfaa5746fd4cbd3f19adc632b9e00b9"
+V3_SHA256 = "d12a57376254420e71d7b59b40e30bf86c5d05fbe0f978a02a2e4d3405ec9197"
 
 
-def test_scn_rf09_37_workerUsesV2ByDefault():
-    assert PROMPT_VERSION == "v2"
+def test_scn_rf09_37_workerUsesV3ByDefault():
+    # v3: mesma rubrica do v2, em passos, com a justificativa antes do nível (iteração da T1.12, P5).
+    assert PROMPT_VERSION == "v3"
 
 
 def test_scn_rf09_26_v1IsImmutable():
@@ -65,6 +67,36 @@ def test_scn_rf09_37_v2CarriesTheV1RulesAndTheRubric():
         "current.dismissedShare for maior ou igual a 0,5 e current.dismissed for maior ou igual a 3",
         "Um indicador que as ferramentas não devolveram não satisfaz a regra",
         "diga qual regra da rubrica",
+    ]:
+        assert fragment in text, fragment
+
+
+def test_scn_rf09_37_v3IsImmutable():
+    assert prompt_hash("v3") == V3_SHA256
+
+
+def test_scn_rf09_37_v3CarriesTheSameRubricAsSteps():
+    text = load_prompt("v3")
+
+    for fragment in [
+        "não é uma previsão epidemiológica",
+        "get_region_summary",
+        "compare_periods",
+        "get_indicators",
+        "sourceId",
+        "ausência de risco",
+        "porcentagem de confiança",
+        "Passo 1. Se current.total for 0, 1 ou 2 (menor que 3), o nível é INSUFFICIENT",
+        "(a) current.total maior ou igual a 15",
+        "(b) change.percent maior ou igual a 100 E current.total maior ou igual a 6",
+        "(c) open.now maior ou igual a 10 E open.oldestDays maior ou igual a 14",
+        "(a) current.total maior ou igual a 6",
+        "(b) change.absolute maior ou igual a 3",
+        "(c) open.oldestDays maior ou igual a 7",
+        "Passo 4. Se nenhum passo anterior definiu o nível, ele é LOW",
+        "current.dismissedShare for maior ou igual a 0,5 E current.dismissed for maior ou igual a 3",
+        "Um indicador que as ferramentas não devolveram conta como condição falsa",
+        "Escreva primeiro a justificativa",
     ]:
         assert fragment in text, fragment
 
