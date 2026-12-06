@@ -85,9 +85,9 @@ Os testes não precisam de rede, backend nem modelo: a API e o Ollama são simul
 
 ## Prompt
 
-O prompt fica em `src/denguard_agent/agent/prompts/`. Uma versão usada nunca muda: texto novo é arquivo novo (`v4.md`) e `PROMPT_VERSION` novo. O padrão é o `v3`: a rubrica dos níveis em passos, com a justificativa escrita antes do nível. O `v1` (sem rubrica) e o `v2` (rubrica em texto corrido, reprovado na avaliação) continuam no pacote para comparação. Um teste guarda o hash de cada versão. A versão vai em `promptVersion` no resultado, para cada análise ficar rastreável ao prompt que a gerou.
+O prompt fica em `src/denguard_agent/agent/prompts/`. Uma versão usada nunca muda: texto novo é arquivo novo (`v6.md`) e `PROMPT_VERSION` novo. O padrão é o `v5`: a rubrica dos níveis em passos, com a justificativa escrita antes do nível, a regra do indicador ausente em destaque (um indicador que falta torna falsa a condição e nunca faz o nível subir) e exemplos dos dois ramos do ajuste por denúncias não procedentes. As versões anteriores continuam no pacote para comparação: `v1` (sem rubrica), `v2` (rubrica em texto corrido), `v3` (passos; inventava `change.percent` sem janela anterior) e `v4` (corrigiu isso, mas seus exemplos levaram o modelo a pular o ajuste). Um teste guarda o hash de cada versão. A versão vai em `promptVersion` no resultado, para cada análise ficar rastreável ao prompt que a gerou.
 
-## Rubrica dos níveis (prompts v2 e v3)
+## Rubrica dos níveis (prompts v2 a v5)
 
 O modelo escolhe o nível aplicando estas regras em ordem. A primeira que valer define o nível base.
 
@@ -112,13 +112,14 @@ A avaliação roda o laço real do agente, com o Ollama real, sobre fixtures sin
 | `pending-backlog` | pendências antigas acumuladas | `HIGH` |
 | `mostly-dismissed` | maioria não procedente | `LOW` |
 | `stable` | estável | `MODERATE` |
+| `no-previous` | sem janela anterior (sem `change.percent`), 14 denúncias | `MODERATE` |
 
 ```sh
-python -m denguard_agent.evaluation                      # v3, 3 execuções por fixture
+python -m denguard_agent.evaluation                      # v5, 3 execuções por fixture
 python -m denguard_agent.evaluation --prompt v1 --repeat 5 --fixtures growth,stable --output evaluation-results/teste
 ```
 
-Usa as mesmas variáveis do Ollama e do laço (`OLLAMA_URL`, `OLLAMA_MODEL`, `ANALYSIS_*`, `OLLAMA_THINK`, `LOG_FORMAT`); não precisa de `WORKER_KEY`. Na CPU, cada execução leva cerca de 2 minutos, ou 45 minutos para as 21 do padrão. Em notebook, mantenha a tampa aberta e o carregador ligado: o Modern Standby do Windows pausa o modelo e gera `TIMEOUT` falsos.
+Usa as mesmas variáveis do Ollama e do laço (`OLLAMA_URL`, `OLLAMA_MODEL`, `ANALYSIS_*`, `OLLAMA_THINK`, `LOG_FORMAT`); não precisa de `WORKER_KEY`. Na CPU, cada execução leva cerca de 2 minutos, ou 47 minutos para as 24 do padrão. Em notebook, mantenha a tampa aberta e o carregador ligado: o Modern Standby do Windows pausa o modelo e gera `TIMEOUT` falsos.
 
 O relatório vai para `evaluation-results/<data-hora>/`, fora do Git:
 - `summary.md`: critérios de aceite, uma linha por fixture e as execuções fora do esperado, só com números e níveis;
