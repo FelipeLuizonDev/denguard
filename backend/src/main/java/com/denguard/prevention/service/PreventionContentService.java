@@ -3,6 +3,10 @@ package com.denguard.prevention.service;
 import com.denguard.config.DenguardProperties;
 import com.denguard.prevention.domain.PreventionContent;
 import com.denguard.prevention.domain.PreventionContentValidator;
+import com.denguard.prevention.dto.PreventionArticleResponse;
+import com.denguard.prevention.dto.PreventionListResponse;
+import com.denguard.shared.error.ApiException;
+import com.denguard.shared.error.ErrorCode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Clock;
@@ -45,6 +49,21 @@ public class PreventionContentService {
     /** Pacote vigente, já conferido. */
     public PreventionContent content() {
         return content;
+    }
+
+    /** Lista dos artigos na ordem do pacote. */
+    public PreventionListResponse list() {
+        return PreventionListResponse.from(content);
+    }
+
+    /**
+     * Artigo pelo {@code slug}. Formato inválido ou artigo inexistente dão o mesmo 404: não há nada a validar
+     * além de procurar o artigo.
+     */
+    public PreventionArticleResponse article(String slug) {
+        return content.find(slug)
+                .map(article -> PreventionArticleResponse.from(content.contentVersion(), article))
+                .orElseThrow(() -> new ApiException(ErrorCode.PREVENTION_ARTICLE_NOT_FOUND));
     }
 
     private static PreventionContent load(String version, ResourceLoader resourceLoader, ObjectMapper objectMapper) {
