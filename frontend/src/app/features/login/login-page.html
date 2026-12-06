@@ -1,0 +1,57 @@
+<main id="main" class="login">
+  <section class="card" aria-labelledby="login-title">
+    <p class="brand">Denguard</p>
+    <h1 id="login-title">Entrar no painel</h1>
+    <p class="subtitle">Área dos agentes de saúde.</p>
+
+    @if (notice(); as message) {
+      <p class="notice" role="status">{{ message }}</p>
+    }
+
+    <div class="alert" role="alert" aria-atomic="true">
+      @if (alert(); as message) {
+        <p>{{ message }}</p>
+        @if (requestId(); as id) {
+          <p class="support">Código para suporte: {{ id }}</p>
+        }
+      }
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          inputmode="email"
+          [attr.aria-invalid]="fieldError('email') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('email') ? 'email-error' : null"
+        />
+        @if (fieldError('email'); as error) {
+          <p id="email-error" class="field-error">{{ error }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Senha</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="fieldError('password') ? 'true' : null"
+          [attr.aria-describedby]="fieldError('password') ? 'password-error' : null"
+        />
+        @if (fieldError('password'); as error) {
+          <p id="password-error" class="field-error">{{ error }}</p>
+        }
+      </div>
+
+      <button type="submit" class="primary" [disabled]="pending()">
+        {{ pending() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+  </section>
+</main>

@@ -1,0 +1,11 @@
+<a class="skip-link" href="#main">Pular para o conteúdo</a>
+<header class="topbar">
+  <p class="title">Denguard: painel do agente</p>
+  <div class="user">
+    <span class="email">{{ email() }}</span>
+    <button type="button" class="secondary" (click)="logout()" [disabled]="leaving()">Sair</button>
+  </div>
+</header>
+<main id="main" class="content" tabindex="-1">
+  <router-outlet />
+</main>
