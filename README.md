@@ -4,14 +4,14 @@ Plataforma de apoio à prevenção da dengue: cidadão registra denúncias (Andr
 
 Projeto Integrador da FATEC Americana (Análise e Desenvolvimento de Sistemas, AMS/IBM).
 
-**Situação atual:** esqueleto do backend (build, migrations, erros padronizados, segurança base, health check, logs e CI). Nenhuma funcionalidade de negócio foi implementada.
+**Situação atual:** backend da fase 1 (cadastro, login, denúncias, atendimento, mapa público, análises de IA e conteúdo de prevenção), worker de IA e a base do painel web (login e casca do painel do agente). Telas do painel e app Android em andamento.
 
 ## Estrutura
 
 | Pasta | Conteúdo |
 |---|---|
 | `backend/` | Spring Boot 4.2, Java 21, Flyway, PostgreSQL 16 |
-| `frontend/` | Angular (reservado) |
+| `frontend/` | Painel web do agente em Angular 22 (ver `frontend/README.md`) |
 | `android/` | App Android em Java (reservado) |
 | `ai-agent/` | Worker de IA em Python + Ollama (ver `ai-agent/README.md`) |
 | `api/` | Contrato OpenAPI único, consumido por web e Android |
@@ -22,7 +22,7 @@ Projeto Integrador da FATEC Americana (Análise e Desenvolvimento de Sistemas, A
 
 - JDK 21
 - Docker (para o banco local e para os testes de integração com Testcontainers)
-- Node.js, só para validar mensagens de commit localmente (opcional)
+- Node.js 24 e npm 11, para o painel web (e para validar mensagens de commit localmente)
 
 ## Como rodar
 
@@ -37,6 +37,16 @@ cd backend
 # 3. Aplicação local: defina JWT_SECRET (ver .env.example) e rode
 ./mvnw spring-boot:run
 ```
+
+Para o painel web, com a API rodando:
+
+```sh
+cd frontend
+npm ci
+npm start              # http://localhost:4200
+```
+
+O `frontend/README.md` traz o guia para conferir cada tela, incluindo como subir a API com a conta de agente inicial.
 
 O Spring Boot não lê o `.env` sozinho: exporte as variáveis no terminal ou na IDE. Sem `JWT_SECRET` (mínimo 32 caracteres) a aplicação não sobe, de propósito. O `docker-compose.yml` usa credenciais fixas de desenvolvimento (`denguard` / `denguard_dev`); se mudar `DB_PASSWORD`, mude também o compose.
 
