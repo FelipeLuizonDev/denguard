@@ -70,6 +70,16 @@ describe('ReportApi', () => {
     expect(received?.type).toBe('image/png');
   });
 
+  it('scn_rf07_15_photoOutsideTheApiIsRefused', () => {
+    const { api } = setup();
+    const failures: unknown[] = [];
+
+    api.photo('//evil.example/x.png').subscribe({ error: (e: unknown) => failures.push(e) });
+    api.photo('https://evil.example/x.png').subscribe({ error: (e: unknown) => failures.push(e) });
+
+    expect(failures).toHaveLength(2);
+  });
+
   it('scn_rf07_18_changesStatusWithPatch', () => {
     const { api, http } = setup();
 
