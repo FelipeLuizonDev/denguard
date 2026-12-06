@@ -1,0 +1,61 @@
+{
+  "id": "decline",
+  "description": "Redução: 4 denúncias contra 12 na janela anterior, quase todas resolvidas.",
+  "region": "Bairro Fictício Oeste",
+  "windowDays": 30,
+  "indicators": [
+    {
+      "id": "current.total",
+      "value": 4
+    },
+    {
+      "id": "current.registered",
+      "value": 1
+    },
+    {
+      "id": "current.underReview",
+      "value": 0
+    },
+    {
+      "id": "current.inProgress",
+      "value": 0
+    },
+    {
+      "id": "current.resolved",
+      "value": 3
+    },
+    {
+      "id": "current.dismissed",
+      "value": 0
+    },
+    {
+      "id": "previous.total",
+      "value": 12
+    },
+    {
+      "id": "change.absolute",
+      "value": -8
+    },
+    {
+      "id": "change.percent",
+      "value": -66.7
+    },
+    {
+      "id": "current.pendingShare",
+      "value": 0.25
+    },
+    {
+      "id": "current.dismissedShare",
+      "value": 0.0
+    },
+    {
+      "id": "open.now",
+      "value": 1
+    },
+    {
+      "id": "open.oldestDays",
+      "value": 3
+    }
+  ],
+  "expectedLevel": "LOW"
+}

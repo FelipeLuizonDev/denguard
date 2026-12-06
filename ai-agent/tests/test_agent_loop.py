@@ -5,7 +5,7 @@ import json
 import pytest
 
 from denguard_agent.agent.loop import AnalysisAgent, AnalysisTimeout, InvalidOutput
-from denguard_agent.agent.prompt import load_prompt
+from denguard_agent.agent.prompt import PROMPT_VERSION, load_prompt
 from denguard_agent.clients.denguard_api import LeaseLost
 from denguard_agent.clients.ollama import ModelUnavailable
 
@@ -56,7 +56,7 @@ def test_scn_rf09_20_modelChoosesToolsThenAnswers():
         "limitations": ["Classificação experimental baseada só em denúncias."],
         "recommendations": ["Priorizar a vistoria das denúncias abertas."],
         "model": "qwen3:4b",
-        "promptVersion": "v1",
+        "promptVersion": PROMPT_VERSION,
     }]
 
 
@@ -67,7 +67,7 @@ def test_scn_rf09_20_conversationCarriesPromptJobAndToolData():
     run(api, ollama)
 
     first = ollama.calls[0]
-    assert first["messages"][0] == {"role": "system", "content": load_prompt("v1")}
+    assert first["messages"][0] == {"role": "system", "content": load_prompt(PROMPT_VERSION)}
     assert "Americana Sudoeste" in first["messages"][1]["content"]
     assert "30 dias" in first["messages"][1]["content"]
     assert [item["function"]["name"] for item in first["tools"]] == [

@@ -39,7 +39,7 @@ class Settings:
     def from_env(cls, env: Mapping[str, str]) -> Settings:
         """Lê e valida tudo de uma vez; com erro, levanta `ConfigError` com todas as falhas juntas."""
         errors: list[str] = []
-        reader = _Reader(env, errors)
+        reader = EnvReader(env, errors)
 
         api_url = reader.url("DENGUARD_API_URL", "http://localhost:8080")
         key = env.get("WORKER_KEY", "").strip()
@@ -64,7 +64,7 @@ class Settings:
                    poll_interval, log_format)
 
 
-class _Reader:
+class EnvReader:
     """Lê variáveis com padrão, acumulando erros em vez de parar no primeiro."""
 
     def __init__(self, env: Mapping[str, str], errors: list[str]) -> None:

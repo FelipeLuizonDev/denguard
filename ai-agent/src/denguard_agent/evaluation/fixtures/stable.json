@@ -1,0 +1,61 @@
+{
+  "id": "stable",
+  "description": "Estável: 7 denúncias, o mesmo número da janela anterior, 4 abertas.",
+  "region": "Bairro Fictício Vila",
+  "windowDays": 30,
+  "indicators": [
+    {
+      "id": "current.total",
+      "value": 7
+    },
+    {
+      "id": "current.registered",
+      "value": 2
+    },
+    {
+      "id": "current.underReview",
+      "value": 1
+    },
+    {
+      "id": "current.inProgress",
+      "value": 1
+    },
+    {
+      "id": "current.resolved",
+      "value": 3
+    },
+    {
+      "id": "current.dismissed",
+      "value": 0
+    },
+    {
+      "id": "previous.total",
+      "value": 7
+    },
+    {
+      "id": "change.absolute",
+      "value": 0
+    },
+    {
+      "id": "change.percent",
+      "value": 0.0
+    },
+    {
+      "id": "current.pendingShare",
+      "value": 0.57
+    },
+    {
+      "id": "current.dismissedShare",
+      "value": 0.0
+    },
+    {
+      "id": "open.now",
+      "value": 4
+    },
+    {
+      "id": "open.oldestDays",
+      "value": 9
+    }
+  ],
+  "expectedLevel": "MODERATE"
+}

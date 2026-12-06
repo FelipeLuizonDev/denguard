@@ -1,16 +1,19 @@
-"""Prompt versionado (SCN-RF09-26) e ferramentas fechadas no código (SCN-RF09-19)."""
+"""Prompt versionado (SCN-RF09-26, 37) e ferramentas fechadas no código (SCN-RF09-19)."""
 
 import pytest
 
 from denguard_agent.agent.prompt import PROMPT_VERSION, load_prompt, prompt_hash
 from denguard_agent.agent.tools import TOOLS, ToolCallError, resolve_tool, tool_definitions
 
-# Hash do texto do v1. Mudar o prompt exige um arquivo novo (v2), nunca editar o v1.
+# Hashes dos textos publicados. Mudar o prompt exige um arquivo novo (v3), nunca editar um existente.
 V1_SHA256 = "44f6c852ae25f219fab6612a76e834d6595ae4a476c46fd443067330655df00e"
+V2_SHA256 = "76e852d2f25bc2ff69ec0ac85cdad2e60bfaa5746fd4cbd3f19adc632b9e00b9"
+V3_SHA256 = "d12a57376254420e71d7b59b40e30bf86c5d05fbe0f978a02a2e4d3405ec9197"
 
 
-def test_scn_rf09_26_currentVersionIsV1():
-    assert PROMPT_VERSION == "v1"
+def test_scn_rf09_37_workerUsesV3ByDefault():
+    # v3: mesma rubrica do v2, em passos, com a justificativa antes do nível (iteração da T1.12, P5).
+    assert PROMPT_VERSION == "v3"
 
 
 def test_scn_rf09_26_v1IsImmutable():
@@ -33,6 +36,67 @@ def test_scn_rf09_26_v1CarriesTheRules():
         "LOW",
         "MODERATE",
         "HIGH",
+    ]:
+        assert fragment in text, fragment
+
+
+def test_scn_rf09_37_v2IsImmutable():
+    assert prompt_hash("v2") == V2_SHA256
+
+
+def test_scn_rf09_37_v2CarriesTheV1RulesAndTheRubric():
+    text = load_prompt("v2")
+
+    for fragment in [
+        "não é uma previsão epidemiológica",
+        "get_region_summary",
+        "compare_periods",
+        "get_indicators",
+        "sourceId",
+        "ausência de risco",
+        "porcentagem de confiança",
+        # Rubrica (T1.12, P1), com os limiares e a ordem das regras.
+        "R1. INSUFFICIENT: current.total menor que 3",
+        "current.total maior ou igual a 15",
+        "change.percent maior ou igual a 100 e current.total maior ou igual a 6",
+        "open.now maior ou igual a 10 e open.oldestDays maior ou igual a 14",
+        "current.total maior ou igual a 6",
+        "change.absolute maior ou igual a 3",
+        "open.oldestDays maior ou igual a 7",
+        "R4. LOW",
+        "current.dismissedShare for maior ou igual a 0,5 e current.dismissed for maior ou igual a 3",
+        "Um indicador que as ferramentas não devolveram não satisfaz a regra",
+        "diga qual regra da rubrica",
+    ]:
+        assert fragment in text, fragment
+
+
+def test_scn_rf09_37_v3IsImmutable():
+    assert prompt_hash("v3") == V3_SHA256
+
+
+def test_scn_rf09_37_v3CarriesTheSameRubricAsSteps():
+    text = load_prompt("v3")
+
+    for fragment in [
+        "não é uma previsão epidemiológica",
+        "get_region_summary",
+        "compare_periods",
+        "get_indicators",
+        "sourceId",
+        "ausência de risco",
+        "porcentagem de confiança",
+        "Passo 1. Se current.total for 0, 1 ou 2 (menor que 3), o nível é INSUFFICIENT",
+        "(a) current.total maior ou igual a 15",
+        "(b) change.percent maior ou igual a 100 E current.total maior ou igual a 6",
+        "(c) open.now maior ou igual a 10 E open.oldestDays maior ou igual a 14",
+        "(a) current.total maior ou igual a 6",
+        "(b) change.absolute maior ou igual a 3",
+        "(c) open.oldestDays maior ou igual a 7",
+        "Passo 4. Se nenhum passo anterior definiu o nível, ele é LOW",
+        "current.dismissedShare for maior ou igual a 0,5 E current.dismissed for maior ou igual a 3",
+        "Um indicador que as ferramentas não devolveram conta como condição falsa",
+        "Escreva primeiro a justificativa",
     ]:
         assert fragment in text, fragment
 

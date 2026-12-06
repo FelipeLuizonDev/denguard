@@ -6,7 +6,7 @@ import hashlib
 import re
 from pathlib import Path
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v3"
 
 _DIR = Path(__file__).parent / "prompts"
 _VERSION = re.compile(r"v\d{1,3}")

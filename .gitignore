@@ -29,3 +29,6 @@ Thumbs.db
 .coverage
 coverage.xml
 *.egg-info/
+
+# Resultados brutos da avaliação da IA (ai-agent)
+evaluation-results/
